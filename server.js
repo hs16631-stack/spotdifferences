@@ -1,19 +1,31 @@
-// 大家來找碴：多人即時版伺服器（只用 Node 內建模組，不需要安裝套件）
+// 老師的計謀（大家來找碴）：多人即時版伺服器（只用 Node 內建模組，不需要安裝套件）
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
+const QRCode = require("./vendor/QRCode"), QRErrorCorrectLevel = require("./vendor/QRCode/QRErrorCorrectLevel");
 const PORT = process.env.PORT || 3000, PIN = process.env.HOST_PIN || crypto.randomBytes(4).toString("hex");
 if (!process.env.HOST_PIN) console.log("未設定 HOST_PIN，本次隨機主持人密碼：" + PIN);
 const H = v => crypto.createHash("sha256").update(String(v)).digest();
 const SEC = { "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'" };
+
+// 大螢幕的 QR code：由伺服器依照目前網址產生 SVG，不依賴外部 CDN
+const qrCache = new Map();
+function qrSvg(text) {
+  if (qrCache.has(text)) return qrCache.get(text);
+  const q = new QRCode(-1, QRErrorCorrectLevel.M); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 4; let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#120a1c"/></svg>`;
+  if (qrCache.size < 20) qrCache.set(text, svg); return svg;
+}
 const hits = new Map(), fails = new Map(); // 每個 IP 的請求量與密碼錯誤次數
 setInterval(() => { hits.clear(); }, 60e3); setInterval(() => { fails.clear(); }, 600e3);
 const SPEED = parseFloat(process.env.SPEED || "1"); // 測試用：數字越小，計時越快
 const DUR = { memorize: 30, title: 2, find: 60 };
 const NEXT = { memorize: "title", title: "find", find: "result" };
-const DIFFS = [{x:770,y:114,r:48},{x:980,y:92,r:52},{x:1330,y:790,r:75},{x:430,y:870,r:150},{x:435,y:472,r:46},{x:957,y:737,r:45},{x:266,y:811,r:42},{x:690,y:590,r:42},{x:610,y:56,r:42},{x:372,y:560,r:40}];
+const DIFFS = [{x:985,y:42,r:44},{x:222,y:365,r:72},{x:1375,y:38,r:44},{x:1485,y:445,r:66},{x:1195,y:490,r:44},{x:140,y:604,r:38},{x:803,y:790,r:38},{x:1525,y:840,r:40},{x:421,y:370,r:32},{x:1134,y:80,r:44}];
 const S = { phase: "idle", round: 0, startedAt: Date.now(), top: [] };
 const P = new Map();
 const page = fs.readFileSync(path.join(__dirname, "public", "index.html"));
-const IMG = { a: fs.readFileSync(path.join(__dirname, "assets", "a.jpg")), b: fs.readFileSync(path.join(__dirname, "assets", "b.jpg")) };
+const IMG = { a: fs.readFileSync(path.join(__dirname, "assets", "a.jpg")), b: fs.readFileSync(path.join(__dirname, "assets", "b.jpg")), t: fs.readFileSync(path.join(__dirname, "assets", "title.jpg")) };
 
 function ranking() {
   return [...P.values()].filter(p => p.round === S.round)
@@ -80,8 +92,15 @@ http.createServer(async (req, res) => {
     else if (a === "reset") { S.top = []; setPhase("idle"); }
     return send(res, 200, { ok: true });
   }
-  if (p === "/img/a.jpg" || p === "/img/b.jpg") {
-    const k = p === "/img/a.jpg" ? "a" : "b";
+  if (p === "/qr.svg") {
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+    if (!/^[A-Za-z0-9.\-:\[\]]{1,255}$/.test(host)) { res.writeHead(400); return res.end(); }
+    const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0].trim() === "https" ? "https" : "http";
+    res.writeHead(200, { ...SEC, "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
+    return res.end(qrSvg(`${proto}://${host}/`));
+  }
+  if (p === "/img/a.jpg" || p === "/img/b.jpg" || p === "/img/title.jpg") {
+    const k = p === "/img/a.jpg" ? "a" : p === "/img/b.jpg" ? "b" : "t";
     if (k === "b" && !["title", "find", "result"].includes(S.phase)) { res.writeHead(403); return res.end(); }
     res.writeHead(200, { ...SEC, "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" }); return res.end(IMG[k]);
   }

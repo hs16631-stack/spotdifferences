@@ -1,160 +1,319 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>大家來找碴</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>老師的計謀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" media="print" onload="this.media='all'">
 <style>
-:root{--bg:#4b2391;--surf:#6a3bb8;--ink:#fff;--mute:#e3d6fa;--line:#8d63d6;--mark:#e5484d;--ok:#1f9d6b;--hi:#ffd447;--bar:#ffd447;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;min-height:100vh}
-main{max-width:1100px;margin:0 auto;padding:16px}
-h1{font-size:clamp(28px,5vw,48px);font-weight:900;margin:0 0 6px;letter-spacing:.04em}
-h2{font-size:22px;margin:0 0 10px}
+/* VOICE occasion: a classroom game night staged like a thriller title sequence
+   IDEA the reference key art "老師的計謀": moonlit school, violet gloom, silver blade lettering
+   PICTURE the key art itself as lobby backdrop, 2-second title card and award backdrop
+   COLOUR near-black violet ground, silver ink, violet glow, blood red only for the last 5 seconds
+   TYPE Noto Serif TC 900 in brushed silver for titles + Cinzel for English + Noto Sans TC text
+   LAYOUT screen: art full-bleed with QR and player list docked low; phone: art banner, then card */
+:root{color-scheme:dark;--bg:#0c0612;--surf:rgba(26,14,40,.86);--line:#3d2b56;--ink:#f3f0f7;--mute:#bcb2cc;--vio:#a855f7;--vio2:#6d28d9;--lav:#e9d5ff;--glow:rgba(168,85,247,.45);--blood:#e11d48;--silver:linear-gradient(180deg,#fff 0%,#ecebf1 30%,#9a95a6 50%,#f6f5f9 66%,#b7b2c2 100%)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(ellipse 80% 55% at 50% -12%,rgba(109,40,217,.38),transparent 70%),radial-gradient(ellipse 50% 40% at 100% 100%,rgba(225,29,72,.10),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;min-height:100vh;overflow-x:clip}
+.metal{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-weight:900;background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.7)) drop-shadow(0 0 16px var(--glow));letter-spacing:.04em;line-height:1.1}
+.en{font-family:"Cinzel",Georgia,serif;font-weight:600;letter-spacing:.22em;color:#d9d2e6;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding-block:16px 28px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,5vw,48px);margin:0 0 6px}
+h2{font-size:21px;margin:0;font-weight:700}
 p{margin:6px 0;color:var(--mute)}
-.card{background:var(--surf);border:2px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
-button,input{font:inherit;border-radius:10px;border:2px solid var(--ink);padding:10px 16px;background:var(--surf);color:var(--ink)}
-button{cursor:pointer;font-weight:700;background:var(--hi);color:#2b1055;border-color:#fff}
-button.s{background:var(--surf);color:var(--ink)}button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+button,input{font:inherit;font-size:16px;border-radius:8px;padding:10px 16px}
+input{background:#120a1c;color:var(--ink);border:1px solid #5b4580;min-width:12em;flex:1}
+input::placeholder{color:#857a99}
+button{cursor:pointer;font-weight:700;color:#fff;border:1px solid #c084fc;background:linear-gradient(180deg,#8b3ff0,#5b21b6);box-shadow:0 0 16px var(--glow)}
+button:hover{filter:brightness(1.12)}
+button.s{background:transparent;border-color:#5b4580;box-shadow:none;color:var(--ink)}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button:focus-visible,input:focus-visible{outline:3px solid #c084fc;outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.stage{position:relative;width:100%;line-height:0;border-radius:12px;overflow:hidden;border:3px solid var(--ink);background:#000}
+.sp{justify-content:space-between}
+.hero{display:block;width:100%;border-radius:10px;border:1px solid var(--line);margin-top:4px}
+.stage{position:relative;width:100%;line-height:0;border-radius:8px;overflow:hidden;border:2px solid #8b5cf6;box-shadow:0 0 28px var(--glow);background:#000}
 .stage img{width:100%;height:auto;display:block;user-select:none;-webkit-user-drag:none}
 .stage svg{position:absolute;inset:0;width:100%;height:100%}
-.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}
-.bar i{display:block;height:100%;background:var(--bar);transition:width .25s linear}
-.big{font-size:clamp(40px,10vw,96px);font-weight:900;line-height:1}
-.pill{display:inline-block;background:var(--ink);color:var(--bg);border-radius:20px;padding:2px 14px;font-weight:700}
-ol.rank{list-style:none;padding:0;margin:0}
-ol.rank li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px dashed var(--line);font-weight:700}
-ol.rank li:nth-child(-n+3){background:color-mix(in srgb,var(--hi) 35%,transparent);border-radius:8px}
-.podium{display:flex;gap:16px;justify-content:center;align-items:flex-end;margin:18px 0}
-.podium div{background:var(--surf);border:3px solid var(--ink);border-radius:14px;text-align:center;padding:14px 22px;min-width:150px}
-.podium b{display:block;font-size:clamp(20px,3.4vw,40px)}.podium span{font-size:clamp(28px,5vw,60px);font-weight:900;color:var(--mark)}
-.screen{padding:12px;display:grid;gap:10px}.screen .stage{max-height:calc(100vh - 150px);}.screen .stage img{max-height:calc(100vh - 150px);object-fit:contain;background:#000}
+.timer{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px 12px}
+.timer .bar{grid-column:1/-1}
+.big{font-family:"Cinzel",Georgia,serif;font-size:clamp(40px,7vw,84px);font-weight:700;line-height:1;color:var(--lav);text-shadow:0 0 20px var(--glow);font-variant-numeric:tabular-nums}
+.unit{color:var(--mute);font-weight:700}
+.bar{height:10px;background:#241634;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#6d28d9,#c084fc);box-shadow:0 0 10px var(--glow);transition:width .2s linear}
+.hot .big{color:#ff4d6d;text-shadow:0 0 22px rgba(225,29,72,.7)}
+.hot .bar i{background:linear-gradient(90deg,#9f1239,#fb7185)}
+.pill{display:inline-block;border:1px solid #c084fc;color:var(--lav);border-radius:20px;padding:2px 14px;font-weight:700;white-space:nowrap}
+.msg{color:#fda4af;min-height:1.4em}
+.hint{font-size:14px}
+ol.rank{list-style:none;padding:0;margin:8px 0 0}
+ol.rank li{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);font-weight:700}
+ol.rank li:nth-child(-n+3){background:rgba(124,58,237,.18)}
+.podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px;margin:12px 0 4px}
+.podium div{border:1px solid #5b4580;border-radius:8px;padding:10px;text-align:center;background:rgba(124,58,237,.12)}
+.podium b{display:block;font-size:18px;overflow-wrap:anywhere}.podium span{color:var(--lav);font-weight:900}
 .shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-@media (prefers-reduced-motion:reduce){.shake{animation:none}.bar i{transition:none}}
-input{background:var(--surf);color:#fff}input::placeholder{color:#cdb9f2}
-.lobby{display:grid;grid-template-columns:minmax(280px,1fr) 1.4fr;gap:24px;align-items:start;padding:3vh 3vw}
-.qr{background:#fff;padding:14px;border-radius:16px;display:inline-block;line-height:0}
-.chips{display:flex;flex-wrap:wrap;gap:10px}.chips span{background:#fff;color:#2b1055;font-weight:700;border-radius:20px;padding:6px 16px;font-size:clamp(16px,2vw,26px)}
-.n2{font-size:clamp(36px,6vw,80px);font-weight:900;color:var(--hi)}
-.tcard{min-height:80vh;display:grid;place-items:center;text-align:center;animation:pop .5s}
-.tcard h1{font-size:clamp(56px,14vw,200px);margin:0;color:#fff;text-shadow:0 8px 0 #2b1055,0 0 40px #b98cff}
-.tcard div{font-size:clamp(60px,12vw,160px)}@keyframes pop{from{transform:scale(.6);opacity:0}}
-.award{position:relative;min-height:100vh;text-align:center;padding:3vh 3vw;overflow:hidden}
-.award canvas{position:fixed;inset:0;pointer-events:none}
-.award h1{font-size:clamp(36px,7vw,96px);margin:0}
-.pods{display:flex;justify-content:center;align-items:flex-end;gap:2vw;height:48vh;margin-top:2vh}
-.pod{width:min(26vw,320px);background:var(--surf);border:4px solid #fff;border-bottom:0;border-radius:16px 16px 0 0;height:0;opacity:0;overflow:hidden;transition:height 1s cubic-bezier(.2,.9,.3,1.1),opacity .4s;padding-top:14px}
-.pod.up{height:var(--h);opacity:1}.p1{--h:46vh;background:#8a52e0}.p2{--h:34vh}.p3{--h:24vh}
-.pod b{display:block;font-size:clamp(20px,3.2vw,44px);word-break:break-all}.pod span{font-size:clamp(24px,4vw,56px);font-weight:900;color:var(--hi)}
-.king{min-height:90px;font-size:clamp(28px,5vw,64px);font-weight:900;color:var(--hi);margin-top:14px}
-.ov{position:fixed;inset:0;background:#2b1055;z-index:9;display:grid;gap:8px;padding:12px;align-content:start}.ov .stage img{max-height:84vh;object-fit:contain}
-.pulse{animation:pu 1s infinite}@keyframes pu{50%{opacity:.4}}
-@media (prefers-reduced-motion:reduce){.pulse,.tcard{animation:none}.pod{transition:none}}
-@media (max-width:800px){.lobby{grid-template-columns:1fr}}
-table.rt{width:100%;border-collapse:collapse}table.rt th{text-align:left;color:var(--mute);padding:4px}table.rt td{padding:4px}table.rt input{width:100%;padding:8px}
-.res{font-size:clamp(28px,8vw,56px);font-weight:900;color:var(--hi)}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body><div id="app"></div>
+.hhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.hh{font-size:clamp(30px,5vw,44px)}
+/* big screen */
+.screen{padding:14px max(2vw,16px) 12px;display:grid;gap:12px}
+.shead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 28px;flex-wrap:wrap}
+.sh{font-size:clamp(30px,4vw,58px)}
+.shead .timer{width:min(520px,100%)}
+.screen .stage{width:min(100%,calc((100vh - 170px) * 1672 / 941));margin:0 auto}
+.lobby{min-height:100vh;display:flex;flex-direction:column;background:#0c0612}
+.art{position:relative;flex:1;min-height:42vh;background:#000 var(--title) center 46%/cover no-repeat}
+.art::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(180deg,rgba(12,6,18,0),#0c0612)}
+.dock{position:relative;margin-top:-2vh;display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:stretch;padding:0 max(3vw,16px) max(3vh,16px)}
+.qrbox{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surf);border:1px solid #8b5cf6;border-radius:12px;padding:14px;text-align:center;box-shadow:0 0 30px var(--glow)}
+.qr{background:#fff;padding:10px;border-radius:8px;display:inline-block;line-height:0}
+.qr img,.qr canvas{width:min(24vh,240px)!important;height:auto!important}
+.scan{color:var(--ink);font-weight:700;margin:8px 0 0}
+.link{font-size:13px;overflow-wrap:anywhere;max-width:min(24vh,240px);margin:4px auto 0}
+.plist{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:16px 18px;max-height:42vh;overflow:auto}
+.plist h2{font-size:clamp(20px,2.4vw,34px);margin-bottom:10px}
+.n2{font-family:"Cinzel",Georgia,serif;font-size:clamp(34px,4.6vw,68px);color:var(--lav);text-shadow:0 0 18px var(--glow);vertical-align:-.08em}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips span{background:rgba(124,58,237,.2);border:1px solid #7c3aed;color:#fff;font-weight:700;border-radius:999px;padding:6px 16px;font-size:clamp(16px,1.8vw,26px);animation:chin .45s ease-out}
+@keyframes chin{from{transform:scale(.6);opacity:0}}
+.tfull,.gate{position:fixed;inset:0;background:#000 var(--title) center/contain no-repeat;border:0;border-radius:0;box-shadow:none;padding:0;margin:0}
+.tfull{animation:tz 2.2s ease-out both}
+@keyframes tz{0%{opacity:0;transform:scale(1.12);filter:brightness(2.4)}18%{opacity:1;filter:brightness(1)}100%{transform:scale(1)}}
+.gate{z-index:20;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(6vh,24px)}
+.gtip{font-weight:700;font-size:clamp(18px,2.4vw,32px);color:#fff;background:rgba(12,6,18,.72);border:1px solid #8b5cf6;border-radius:999px;padding:10px 28px;box-shadow:0 0 24px var(--glow);animation:pu 1.6s infinite}
+.award{position:relative;min-height:100vh;text-align:center;padding:3vh max(3vw,16px);overflow:hidden}
+.award::before{content:"";position:fixed;inset:-30px;background:var(--title) center/cover;filter:blur(14px) brightness(.3) saturate(1.2);z-index:-1}
+.award canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.award h1{font-size:clamp(40px,7vw,104px);min-height:1.2em;margin:0}
+.pods{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:2vw;height:60vh}
+.pod{width:min(26vw,320px);background:linear-gradient(180deg,#2c1a44,#120a1c);border:2px solid #9d8fb5;border-bottom:0;border-radius:8px 8px 0 0;height:0;opacity:0;overflow:hidden;transition:height 1s cubic-bezier(.2,.9,.3,1.1),opacity .4s;padding-top:12px}
+.pod.up{height:var(--h);opacity:1}
+.p1{--h:max(35vh,250px);border-color:var(--lav);box-shadow:0 0 44px var(--glow)}.p2{--h:max(28vh,205px)}.p3{--h:max(23vh,170px)}
+.pod .rk{font-family:"Cinzel",Georgia,serif;font-weight:700;font-size:clamp(24px,3vw,46px);color:var(--lav);line-height:1}
+.pod b{display:block;font-size:clamp(20px,2.8vw,40px);overflow-wrap:anywhere;padding:0 8px}
+.pod span{font-size:clamp(20px,3vw,44px);font-weight:900;color:var(--lav)}
+.crown{position:absolute;left:50%;bottom:calc(max(35vh,250px) + 8px);width:min(22vh,210px);transform:translateX(-50%);opacity:0;z-index:2}
+.crown svg{display:block;width:100%;height:auto;filter:drop-shadow(0 0 22px rgba(245,197,66,.55))}
+.crown::before{content:"";position:absolute;inset:-70%;border-radius:50%;background:repeating-conic-gradient(rgba(233,213,255,.25) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 22%,transparent 68%);mask:radial-gradient(circle,#000 22%,transparent 68%);z-index:-1;animation:spin 16s linear infinite}
+.crown.in{animation:drop 1.1s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes drop{0%{opacity:0;transform:translate(-50%,-60vh) scale(.4) rotate(-18deg)}60%{opacity:1;transform:translate(-50%,12px) scale(1.08) rotate(3deg)}80%{transform:translate(-50%,-6px) scale(.98)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.king{min-height:1.3em;font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(30px,5vw,72px);color:#fff;text-shadow:0 0 24px var(--glow)}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;gap:10px;padding:14px max(2vw,16px);align-content:start}
+.ov .stage{width:min(100%,calc((100vh - 110px) * 1672 / 941));margin:0 auto}
+.pulse{animation:pu 1.2s infinite}@keyframes pu{50%{opacity:.45}}
+@media (max-width:800px){.dock{grid-template-columns:1fr}.art{flex:none;min-height:0;aspect-ratio:16/9;background-size:contain}}
+@media (prefers-reduced-motion:reduce){.shake,.pulse,.tfull,.gtip,.chips span,.crown.in,.crown::before{animation:none}.crown.in{opacity:1}.pod,.bar i{transition:none}}
+</style>
+</head><body><div id="app"></div>
 <script>
-const DUR={memorize:30,title:2,find:60};
-const PN=location.pathname,view=/\/host\/?$/.test(PN)?"host":/\/screen\/?$/.test(PN)?"screen":"player";
-const LINK=location.origin+"/";
+{
+const DUR={memorize:30,title:2,find:60},NEXT={memorize:"title",title:"find",find:"result"};
+const TXT={idle:"等待開始",memorize:"記憶時間（原圖）",title:"標題圖",find:"找碴時間",result:"結果公布"};
 const app=document.getElementById("app"),$q=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const lsG=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+/* ---------- Render 版：伺服器是唯一的時鐘 ---------- */
+const view=/\/host\/?$/.test(location.pathname)?"host":/\/screen\/?$/.test(location.pathname)?"screen":"player";
+const LINK=location.origin+"/",IMG_T="/img/title.jpg";
+const HOST_HINT="大螢幕：網址後面加 /screen。計時與換階段由伺服器控制，主持人頁和大螢幕的倒數來自同一個時鐘。";
 let uid=lsG("spot-id");if(!uid){uid=Math.random().toString(36).slice(2)+Date.now().toString(36);lsS("spot-id",uid)}
-let ST=null,off=0,key="",sig="",joining=false,lock=0,ac=null,awT=[],pin="",preK="";
-async function api(p,b){try{const r=await fetch(p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json","x-pin":pin},body:b?JSON.stringify(b):undefined});if(r.status===401)return{auth:true};return await r.json()}catch(e){return null}}
-async function poll(){const d=await api("/api/state?id="+uid+(view==="host"?"&host=1":""));if(!d)return;ST=d;off=d.now-Date.now();onState()}
-function remain(){const d=DUR[ST.phase];return d?Math.max(0,Math.ceil(d-(Date.now()+off-ST.startedAt)/1000)):0}
-function circles(list,miss){return list.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="none" stroke="${miss?"#ffd447":"#e5484d"}" stroke-width="9" ${miss?'stroke-dasharray="22 14"':""}/>`).join("")}
-function stageHtml(src,svg,id){return `<div class="stage" id="${id||""}"><img src="${src}" alt="遊戲圖片" draggable="false"><svg viewBox="0 0 1536 1024">${svg||""}</svg></div>`}
-function timerHtml(){const d=DUR[ST.phase],r=remain();return `<div class="row"><span class="big" id="tm">${r}</span><span>秒</span></div><div class="bar"><i id="tb" style="width:${r/d*100}%"></i></div>`}
-function top3Html(){const r=ST.top||[];if(!r.length)return"<p>沒有玩家得分</p>";const m=["🥇","🥈","🥉"];return `<div class="podium">${r.map((p,i)=>`<div><b>${m[i]} ${esc(p.name)}</b><span>${p.score} 分</span></div>`).join("")}</div>`}
-const imgB=()=>"/img/b.jpg?r="+ST.round;
-function onState(){
- const k=ST.phase+":"+ST.round+":"+ST.startedAt;
- if(view==="player"){
-  const nm=lsG("spot-name");
-  if(!ST.me&&nm&&!joining){joining=true;api("/api/join",{id:uid,name:nm}).then(()=>{joining=false;poll()})}
-  if(ST.phase==="title"&&preK!==k){preK=k;new Image().src=imgB()}
-  const s=k+"|"+(ST.me?ST.me.found.length+":"+ST.me.name:"-")+"|"+!!nm;
-  if(s!==sig){sig=s;renderPlayer()}
- }else if(view==="screen"){
-  if(k!==key){key=k;clearAw();renderScreen()}else if(ST.phase==="idle")updLobby();
- }else{if(!$q("hs"))renderHost();hostUpdate(k)}
+let ST={phase:"idle",round:0,startedAt:0,players:[]},off=null,offRtt=1e9,pin="",joining=false,lastPoll=0,inflight=false,pre="";
+async function api(p,b){try{const r=await fetch(p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json","x-pin":pin},body:b?JSON.stringify(b):undefined,cache:"no-store"});if(r.status===401)return{auth:true};if(r.status===429)return{ok:false,busy:true};return await r.json()}catch(e){return null}}
+async function poll(){
+ if(inflight)return;inflight=true;lastPoll=Date.now();const t1=Date.now();
+ const d=await api("/api/state?id="+encodeURIComponent(uid)+(view==="host"?"&host=1":""));const t2=Date.now();inflight=false;
+ if(!d||d.phase===undefined)return;
+ const rtt=t2-t1;if(off===null||rtt<=offRtt){off=d.now-(t1+t2)/2;offRtt=rtt}offRtt+=3;
+ ST=d;
+ if(view==="player"){const nm=lsG("spot-name");if(!ST.me&&nm&&!joining&&!renaming){joining=true;api("/api/join",{id:uid,name:nm}).then(()=>{joining=false;poll()})}
+  if(ST.phase==="title"&&pre!==imgB()){pre=imgB();new Image().src=pre}}
+ onChange();
 }
-/* 玩家 */
-function renderPlayer(){
- const nm=lsG("spot-name"),m=ST.me,ph=ST.phase;let b="";
- if(!nm)b=`<div class="card"><h2>輸入名字加入遊戲</h2><div class="row"><input id="nm" maxlength="12" placeholder="你的名字" autocomplete="off"><button id="jn">加入</button></div></div>`;
- else if(!m)b=`<div class="card"><p>連線中…</p></div>`;
- else if(ph==="idle")b=`<div class="card"><h2>${esc(m.name)}，你好！</h2><p>已加入，等待主持人開始。</p></div>`;
- else if(ph==="memorize")b=`<div class="card"><h2>請看前方大螢幕</h2><p>30 秒後圖片會消失，記住所有細節。</p>${timerHtml()}</div>`;
- else if(ph==="title")b=`<div class="card"><h1>準備！</h1><p>找碴圖馬上出現。</p></div>`;
- else if(ph==="find")b=`<div class="card"><div class="row"><h2 style="margin:0">點出不同處</h2><span class="pill">${m.score} / 10</span></div>${timerHtml()}<p>點錯會暫停 2 秒，請看清楚再點。</p></div>${stageHtml(imgB(),circles(m.circles),"st")}`;
- else{const miss=(ST.answers||[]).filter((_,i)=>!m.found.includes(i));b=`<div class="card"><h2>你的成績：${m.score} 分${m.rank?`（第 ${m.rank} 名）`:""}</h2>${top3Html()}</div>${stageHtml(imgB(),circles(m.circles)+circles(miss,1))}<p>紅圈是你找到的，黃色虛線是沒找到的。</p>`}
- app.innerHTML=`<main>${b}</main>`;
- if($q("jn"))$q("jn").onclick=()=>{const n=$q("nm").value.trim();if(!n)return;lsS("spot-name",n);sig="";api("/api/join",{id:uid,name:n}).then(poll)};
- if($q("st"))$q("st").onclick=ev=>tap(ev,$q("st"));
+const imgA=()=>"/img/a.jpg",imgB=()=>"/img/b.jpg?r="+ST.round,phase=()=>ST.phase,round=()=>ST.round,pkey=()=>ST.phase+":"+ST.round+":"+ST.startedAt;
+function qrInto(el){el.innerHTML=`<img src="/qr.svg" alt="加入遊戲的 QR code">`}
+function remainMs(){const d=DUR[ST.phase];return d?Math.max(0,d*1000-(Date.now()+(off||0)-ST.startedAt)):0}
+const players=()=>ST.players||[],ranking=()=>ST.ranking||[],top3=()=>ST.top||[],answers=()=>ST.answers||[];
+const meInfo=()=>ST.me?{name:ST.me.name,score:ST.me.score}:null,myCircles=()=>ST.me?ST.me.circles:[],myRank=()=>ST.me&&ST.me.rank;
+const missed=()=>answers().filter((_,i)=>!(ST.me&&ST.me.found.includes(i)));
+async function join(n){await api("/api/join",{id:uid,name:n});poll()}
+async function tapAt(x,y){const r=await api("/api/tap",{id:uid,x,y});if(!r)return null;if(r.reason==="lock")return{lock:true};if(!r.ok){poll();return null}if(r.hit)poll();return{hit:!!r.hit}}
+async function hostAct(a){
+ const r=await api("/api/host/"+a,{});
+ if(r&&r.auth){const row=$q("pinrow");row.hidden=false;hostMsg(pin?"密碼錯誤，請重新輸入。":"請輸入主持人密碼。");$q("pin").focus();$q("pinok").onclick=()=>{pin=$q("pin").value;row.hidden=true;hostAct(a)};return}
+ hostMsg(r&&r.busy?"密碼錯誤次數太多或操作太頻繁，請稍後再試。":r?"":"連不上伺服器，請確認網路。");poll();
 }
-async function tap(ev,st){
- if(Date.now()<lock||ST.phase!=="find")return;
- const b=st.getBoundingClientRect(),k=1536/b.width,x=(ev.clientX-b.left)*k,y=(ev.clientY-b.top)*k;
- const r=await api("/api/tap",{id:uid,x,y});if(!r||!r.ok){if(r&&r.reason==="lock")return;return poll()}
- if(r.hit){poll()}
- else{lock=Date.now()+2000;st.classList.remove("shake");void st.offsetWidth;st.classList.add("shake");
-  const s=st.querySelector("svg");s.insertAdjacentHTML("beforeend",`<g id="x"><circle cx="${x}" cy="${y}" r="26" fill="#e5484d" opacity=".85"/><path d="M${x-12} ${y-12}l24 24M${x+12} ${y-12}l-24 24" stroke="#fff" stroke-width="7"/></g>`);setTimeout(()=>{const g=s.querySelector("#x");g&&g.remove()},1200)}
-}
-/* 大螢幕 */
+function dataTick(){if(DUR[ST.phase]&&remainMs()<=0&&Date.now()-lastPoll>250)poll()}
+function dataInit(){app.innerHTML="<main><p>連線中…</p></main>";poll();setInterval(poll,1000)}
+
+/* ---------- 音效：全部由瀏覽器即時合成 ---------- */
+let ac=null,master=null,amb=null,applauseBuf=null;
+function D(){if(!master){master=ac.createDynamicsCompressor();master.threshold.value=-12;master.knee.value=10;master.ratio.value=5;master.connect(ac.destination)}return master}
+function noiseBuf(sec){const b=ac.createBuffer(1,Math.max(1,Math.floor(ac.sampleRate*sec)),ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function note(f,t,d,ty,v,dest){const o=ac.createOscillator(),e=ac.createGain();o.type=ty;o.frequency.value=f;e.gain.setValueAtTime(.001,t);e.gain.linearRampToValueAtTime(v,t+.02);e.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(e);e.connect(dest||D());o.start(t);o.stop(t+d+.05)}
+function kick(t,v,dest){const o=ac.createOscillator(),e=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);e.gain.setValueAtTime(v,t);e.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(e);e.connect(dest||D());o.start(t);o.stop(t+.35)}
+function crash(t,v){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),e=ac.createGain();s.buffer=noiseBuf(2.6);f.type="highpass";f.frequency.value=4200;e.gain.setValueAtTime(v||.3,t);e.gain.exponentialRampToValueAtTime(.001,t+2.5);s.connect(f);f.connect(e);e.connect(D());s.start(t)}
+function brass(f,t,d,v){const lp=ac.createBiquadFilter(),e=ac.createGain();lp.type="lowpass";lp.Q.value=2;lp.frequency.setValueAtTime(f*1.5,t);lp.frequency.linearRampToValueAtTime(f*6,t+.06);lp.frequency.exponentialRampToValueAtTime(f*3,t+d);e.gain.setValueAtTime(.001,t);e.gain.linearRampToValueAtTime(v,t+.04);e.gain.setValueAtTime(v*.85,t+d*.7);e.gain.exponentialRampToValueAtTime(.001,t+d);lp.connect(e);e.connect(D());
+ [1,1.004].forEach(m=>{const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=f*m;o.connect(lp);o.start(t);o.stop(t+d+.05)})}
+function entrySting(){const t=ac.currentTime;[110,130.81,164.81,220].forEach((f,i)=>note(f,t+i*.25,1.1,"triangle",.16));kick(t+1.1,.5)}
+function startAmb(){if(!ac||amb)return;const g=ac.createGain();g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(.7,ac.currentTime+1.5);g.connect(D());
+ const nb=noiseBuf(.04),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]*=1-i/nd.length;
+ const hat=t=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),e=ac.createGain();s.buffer=nb;f.type="highpass";f.frequency.value=6000;e.gain.value=.05;s.connect(f);f.connect(e);e.connect(g);s.start(t)};
+ const CH=[{r:55,a:[220,261.63,329.63]},{r:43.65,a:[174.61,220,261.63]},{r:73.42,a:[146.83,174.61,220]},{r:82.41,a:[164.81,207.65,246.94]}],AP=[0,1,2,1],B=.625,E=B/2;let bar=0,nt=ac.currentTime+.1;
+ const sched=()=>{while(nt<ac.currentTime+1.5){const c=CH[bar%4];kick(nt,.4,g);kick(nt+2*B,.3,g);note(c.r,nt,2*B,"triangle",.22,g);note(c.r,nt+2*B,2*B,"triangle",.18,g);for(let i=0;i<8;i++){if(i%2===0)note(c.a[AP[i/2]],nt+i*E,.45,"triangle",.07,g);else hat(nt+i*E)}if(bar%4===3)note(c.a[2]*2,nt+3*B,1.2,"sine",.05,g);nt+=4*B;bar++}};
+ sched();amb={g,hb:setInterval(sched,400)}}
+function stopAmb(){if(!amb)return;const a=amb;amb=null;clearInterval(a.hb);a.g.gain.cancelScheduledValues(ac.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,ac.currentTime);a.g.gain.linearRampToValueAtTime(0,ac.currentTime+.8)}
+function tickSnd(r){const t=ac.currentTime;note(r===1?1320:880,t,.09,"square",.05)}
+function phaseSnd(ph){if(!ac)return;const t=ac.currentTime;
+ if(ph==="memorize"){kick(t,.7);note(55,t,1.6,"triangle",.25)}
+ else if(ph==="title"){kick(t,.9);crash(t,.28);note(41.2,t,2,"sawtooth",.08)}
+ else if(ph==="find"){brass(329.63,t,.18,.1);brass(440,t+.18,.5,.12)}}
+function chime(i){const t=ac.currentTime;kick(t,.5);(i===2?[392,493.88]:[440,554.37,659.25]).forEach((f,k)=>note(f,t+k*.12,.9,"triangle",.14))}
+function drumroll(t,dur){const nb=noiseBuf(.08);let x=t,step=.09;const end=t+dur;
+ while(x<end){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),e=ac.createGain(),v=.06+.3*((x-t)/dur);s.buffer=nb;f.type="bandpass";f.frequency.value=1800;f.Q.value=.7;e.gain.setValueAtTime(v,x);e.gain.exponentialRampToValueAtTime(.001,x+.07);s.connect(f);f.connect(e);e.connect(D());s.start(x);s.stop(x+.08);x+=step;step=Math.max(.035,step*.965)}}
+function fanfare(t){[[392,0,.16],[392,.18,.16],[392,.36,.16],[523.25,.54,.5],[440,1.08,.14],[493.88,1.24,.14]].forEach(([f,dt,d])=>{brass(f,t+dt,d,.12);brass(f/2,t+dt,d,.07)});
+ [523.25,659.25,783.99,1046.5,261.63].forEach((f,k)=>brass(f,t+1.4,2.2,k===4?.09:.07));kick(t+1.4,.9);crash(t+1.4,.32)}
+function makeApplause(dur){ // 數百個短噪音拍手聲疊成的掌聲，先算好存成音訊緩衝
+ const sr=ac.sampleRate,n=Math.floor(sr*dur),b=ac.createBuffer(2,n,sr);let peak=0;
+ for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);
+  for(let k=0;k<dur*150;k++){const at=Math.random()*dur,env=Math.min(1,at/.5)*(at>dur*.5?Math.max(0,1-(at-dur*.5)/(dur*.5)):1);if(Math.random()>env)continue;
+   const st=Math.floor(at*sr),len=Math.floor(sr*(.004+Math.random()*.008)),amp=.2+Math.random()*.3,fc=800+Math.random()*1800;
+   const a=Math.exp(-2*Math.PI*fc*1.7/sr),c=Math.exp(-2*Math.PI*fc*.55/sr),dec=Math.exp(-1/len);let l1=0,l2=0,env2=1;
+   for(let i=0;i<len*5&&st+i<n;i++){const w=(Math.random()*2-1)*env2;env2*=dec;l1=a*l1+(1-a)*w;l2=c*l2+(1-c)*w;d[st+i]+=amp*(l1-l2)*3}}
+  for(let i=0;i<n;i++){const v=Math.abs(d[i]);if(v>peak)peak=v}}
+ const g=peak>0?.8/peak:1;for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]*=g}
+ return b}
+function applause(t){try{if(!applauseBuf)applauseBuf=makeApplause(7);const s=ac.createBufferSource(),e=ac.createGain();s.buffer=applauseBuf;e.gain.value=.7;s.connect(e);e.connect(D());s.start(t)}catch(e){}}
+function cheer(t,dur){ // 人群「喔～耶」：多個帶顫音的人聲共振峰 + 氣音
+ const bus=ac.createGain();bus.gain.setValueAtTime(.001,t);bus.gain.linearRampToValueAtTime(.45,t+.35);bus.gain.setValueAtTime(.45,t+dur*.45);bus.gain.exponentialRampToValueAtTime(.001,t+dur);bus.connect(D());
+ const F=[[730,7,1],[1090,8,.55],[2440,9,.2]].map(([f,q,g])=>{const b=ac.createBiquadFilter(),gg=ac.createGain();b.type="bandpass";b.frequency.value=f;b.Q.value=q;gg.gain.value=g*5;b.connect(gg);gg.connect(bus);return b});
+ for(let i=0;i<16;i++){const base=(i%2?255:140)*(.85+Math.random()*.4),o=ac.createOscillator(),e=ac.createGain(),vib=ac.createOscillator(),vg=ac.createGain(),st=t+Math.random()*.5;
+  o.type="sawtooth";o.frequency.setValueAtTime(base,st);o.frequency.linearRampToValueAtTime(base*1.5,st+.35+Math.random()*.3);o.frequency.linearRampToValueAtTime(base*1.22,st+dur*.6);o.frequency.linearRampToValueAtTime(base*.9,st+dur);
+  vib.frequency.value=5+Math.random()*2;vg.gain.value=base*.03;vib.connect(vg);vg.connect(o.frequency);
+  e.gain.setValueAtTime(.001,st);e.gain.linearRampToValueAtTime(.045,st+.15);e.gain.setValueAtTime(.045,st+dur*.6);e.gain.exponentialRampToValueAtTime(.001,st+dur);
+  o.connect(e);F.forEach(f=>e.connect(f));o.start(st);vib.start(st);o.stop(st+dur+.1);vib.stop(st+dur+.1)}
+ const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();s.buffer=noiseBuf(dur);bp.type="bandpass";bp.frequency.value=1200;bp.Q.value=.6;ng.gain.value=.22;s.connect(bp);bp.connect(ng);ng.connect(bus);s.start(t)}
+
+/* ---------- 共用畫面元件 ---------- */
+const TROPHY=`<svg viewBox="0 0 200 222" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#8a5a00"/><stop offset=".28" stop-color="#ffe38a"/><stop offset=".52" stop-color="#f5b800"/><stop offset=".78" stop-color="#fff4be"/><stop offset="1" stop-color="#9c6400"/></linearGradient></defs>
+<path d="M48 40C14 40 12 98 62 106" fill="none" stroke="url(#tg)" stroke-width="11" stroke-linecap="round"/><path d="M152 40C186 40 188 98 138 106" fill="none" stroke="url(#tg)" stroke-width="11" stroke-linecap="round"/>
+<path d="M44 26H156V62C156 108 126 130 100 132C74 130 44 108 44 62Z" fill="url(#tg)"/><rect x="38" y="16" width="124" height="14" rx="5" fill="url(#tg)"/>
+<path d="M58 36C56 70 66 100 86 118" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/>
+<path d="M100 54l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#fff8d8"/>
+<path d="M90 130H110L115 160H85Z" fill="url(#tg)"/><rect x="62" y="158" width="76" height="14" rx="3" fill="url(#tg)"/>
+<rect x="48" y="172" width="104" height="34" rx="4" fill="#24123a" stroke="url(#tg)" stroke-width="3"/><text x="100" y="196" text-anchor="middle" font-family="Noto Serif TC,serif" font-weight="900" font-size="17" fill="#ffe38a">找碴王</text></svg>`;
+function circles(list,miss){return (list||[]).map(d=>`<circle cx="${+d.x}" cy="${+d.y}" r="${+d.r}" fill="none" stroke="${miss?"#ffd447":"#e5484d"}" stroke-width="9" ${miss?'stroke-dasharray="22 14"':""}/>`).join("")}
+function stageHtml(src,svg,id){return `<div class="stage"${id?` id="${id}"`:""}><img src="${src}" alt="遊戲圖片" draggable="false"><svg viewBox="0 0 1672 941">${svg||""}</svg></div>`}
+const remain=()=>Math.ceil(remainMs()/1000);
+function timerHtml(){const d=DUR[phase()];if(!d)return"";const r=remain();return `<div class="timer${r<=5?" hot":""}"><span class="big" id="tm">${r}</span><span class="unit">秒</span><span></span><div class="bar"><i id="tb" style="width:${remainMs()/(d*10)}%"></i></div></div>`}
+function top3Html(){const r=top3();return r.length?`<div class="podium">${r.map((p,i)=>`<div><span>第 ${i+1} 名</span><b>${esc(p.name)}</b><span>${+p.score} 分</span></div>`).join("")}</div>`:"<p>本回合沒有人得分</p>"}
+function hostMsg(s){const m=$q("msg");if(m)m.textContent=s}
+
+/* ---------- 大螢幕 ---------- */
+let key="",awT=[],lastBeep=-1,lastChips=null;
 function clearAw(){awT.forEach(clearTimeout);awT=[];const o=document.querySelector(".ov");o&&o.remove()}
-function beep(fs){if(!ac)return;fs.forEach(([f,d],i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+i*.17;g.gain.setValueAtTime(.2,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)})}
-function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const c=$q("cf"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const P=Array.from({length:170},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,w:7+Math.random()*9,c:"hsl("+Math.random()*360+",90%,62%)",a:Math.random()*6}));(function f(){if(!c.isConnected)return;x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.a+=.1;p.x+=Math.sin(p.a)*2;if(p.y>c.height)p.y=-10;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.w,p.w*.6)});requestAnimationFrame(f)})()}
-function chipsHtml(){return ST.players.map(n=>`<span>${esc(n)}</span>`).join("")||"<p>等待玩家加入…</p>"}
-function updLobby(){if(!$q("cnt"))return renderLobby();$q("cnt").textContent=ST.players.length;$q("chips").innerHTML=chipsHtml()}
+function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const c=$q("cf");if(!c)return;const x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const C=["#c084fc","#e9d5ff","#f5c542","#ffffff","#7c3aed"],P=Array.from({length:180},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,w:7+Math.random()*9,c:C[Math.floor(Math.random()*C.length)],a:Math.random()*6}));(function f(){if(!c.isConnected)return;x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.a+=.1;p.x+=Math.sin(p.a)*2;if(p.y>c.height)p.y=-10;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.w,p.w*.6)});requestAnimationFrame(f)})()}
 function renderLobby(){
- app.innerHTML=`<div class="lobby"><div><h1 class="big" style="font-size:clamp(44px,7vw,100px)">大家來找碴</h1><p style="font-size:clamp(18px,2.4vw,30px)">用手機掃描 QR code 加入遊戲</p><div class="qr" id="qr"></div><p style="word-break:break-all">${LINK}</p></div><div class="card"><h2 style="font-size:clamp(22px,3vw,40px)">已加入 <span class="n2" id="cnt">${ST.players.length}</span> 位玩家</h2><div class="chips" id="chips">${chipsHtml()}</div></div></div>`;
- if(window.QRCode)new QRCode($q("qr"),{text:LINK,width:280,height:280,colorDark:"#2b1055",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M})
+ app.innerHTML=`<div class="lobby"><div class="art" role="img" aria-label="老師的計謀"></div><div class="dock"><div class="qrbox"><div class="qr" id="qr"></div><p class="scan">手機掃描加入</p><p class="link">${esc(LINK)}</p></div><div class="plist"><h2>已加入 <span class="n2" id="cnt">0</span> 位玩家</h2><div class="chips" id="chips"></div></div></div></div>`;
+ lastChips=null;updLobby();
+ qrInto($q("qr"));
 }
+function updLobby(){if(!$q("cnt"))return renderLobby();const p=players(),s=p.join("\n");if(s===lastChips)return;lastChips=s;$q("cnt").textContent=p.length;$q("chips").innerHTML=p.map(n=>`<span>${esc(n)}</span>`).join("")||`<p>等待玩家加入…</p>`}
+function showAnswers(){const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="row sp"><h2 class="metal" style="font-size:36px">解答</h2><button id="cl">關閉</button></div>`+stageHtml(imgB(),circles(answers()));document.body.appendChild(o);o.querySelector("#cl").onclick=()=>o.remove()}
 function renderAward(){
- app.innerHTML=`<div class="award"><canvas id="cf"></canvas><h1 id="at" class="pulse">公布前三名…</h1><div class="pods"><div class="pod p2"></div><div class="pod p1"></div><div class="pod p3"></div></div><div class="king" id="kg"></div><button class="s" id="ans" hidden>查看解答</button></div>`;
- const at=(ms,f)=>awT.push(setTimeout(f,ms)),P=[...document.querySelectorAll(".pod")],M=["🥇","🥈","🥉"],E={0:1,1:0,2:2},r=ST.top||[],ans=ST.answers||[],rd=ST.round;
- const show=i=>{const p=r[i];if(!p)return;const el=P[E[i]];el.innerHTML=`<b>${M[i]} ${esc(p.name)}</b><span>${p.score} 分</span>`;el.classList.add("up");beep(i==0?[[523,.3],[659,.3],[784,.3],[1047,.8]]:[[440,.25],[554,.4]])};
- if(!r.length){$q("at").textContent="沒有玩家得分";$q("at").className="";return}
- at(1500,()=>{beep([[196,.3],[196,.3],[262,.5]]);$q("at").textContent=r[2]?"第三名…":"第二名…";show(r[2]?2:1)});
- if(r[2])at(4500,()=>{$q("at").textContent="第二名…";show(1)});
- at(8000,()=>{$q("at").textContent="第一名！";show(0)});
- at(9500,()=>{const t=$q("at");t.className="";t.textContent="🏆 找碴王 🏆";$q("kg").textContent=r[0].name;confetti()});
- at(13000,()=>{const b=$q("ans");b.hidden=false;b.onclick=()=>{const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="row"><h2 style="margin:0">解答</h2><button id="cl">關閉</button></div>`+stageHtml("/img/b.jpg?r="+rd,circles(ans));document.body.appendChild(o);o.querySelector("#cl").onclick=()=>o.remove()}});
+ app.innerHTML=`<div class="award"><canvas id="cf"></canvas><h1 id="at" class="metal pulse">公布前三名</h1>
+ <div class="pods"><div class="crown" id="cr">${TROPHY}</div><div class="pod p2"></div><div class="pod p1"></div><div class="pod p3"></div></div>
+ <div class="king" id="kg"></div><button class="s" id="ans" hidden>查看解答</button></div>`;
+ if(ac)awT.push(setTimeout(()=>{try{applauseBuf=makeApplause(7)}catch(e){}},60));
+ const at=(ms,f)=>awT.push(setTimeout(f,ms)),P=[...document.querySelectorAll(".pod")],POS={0:1,1:0,2:2},RN=["第一名","第二名","第三名"],RM=["I","II","III"];
+ const show=(r,i)=>{const p=r[i];if(!p)return;const el=P[POS[i]];el.innerHTML=`<div class="rk">${RM[i]}</div><b>${esc(p.name)}</b><span>${+p.score} 分</span>`;el.classList.add("up")};
+ at(1500,()=>{const r=top3(),h=$q("at");if(!r.length){h.textContent="本回合沒有人得分";h.classList.remove("pulse");at(1500,()=>{const b=$q("ans");b.hidden=false;b.onclick=showAnswers});return}
+  const order=[2,1].filter(i=>r[i]);
+  order.forEach((i,n)=>at(n*3000,()=>{h.textContent=RN[i];show(r,i);if(ac)chime(i)}));
+  const t1=order.length*3000;
+  at(t1,()=>{h.textContent="找碴王是……";if(ac)drumroll(ac.currentTime,2.4)});
+  at(t1+2500,()=>{h.classList.remove("pulse");h.textContent="找碴王";show(r,0);$q("cr").classList.add("in");$q("kg").textContent=r[0].name;confetti();
+   if(ac){const t=ac.currentTime;kick(t,1);fanfare(t+.05);applause(t+.25);cheer(t+.15,5.5)}});
+  at(t1+8500,()=>{const b=$q("ans");b.hidden=false;b.onclick=showAnswers});
+ });
 }
 function renderScreen(){
- const ph=ST.phase;
+ const ph=phase();ph==="idle"?startAmb():stopAmb();
  if(ph==="idle")return renderLobby();
  if(ph==="result")return renderAward();
- let h="";
- if(ph==="memorize")h=`<div class="row"><h2 style="margin:0">記住這張圖！</h2><span class="pill">原圖</span></div>${timerHtml()}${stageHtml("/img/a.jpg")}`;
- else if(ph==="title")h=`<div class="tcard"><div><div>🔍</div><h1>大家來找碴</h1></div></div>`;
- else h=`<div class="row"><h2 style="margin:0">找出 10 處不同</h2><span class="pill">找碴圖</span></div>${timerHtml()}${stageHtml(imgB())}`;
- app.innerHTML=`<div class="screen">${h}</div>`;
+ if(ph==="title"){app.innerHTML=`<div class="tfull" role="img" aria-label="老師的計謀"></div>`;return}
+ const m=ph==="memorize";
+ app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">${m?"記住這張圖":"找出 10 處不同"}</div><div class="en">${m?"MEMORIZE":"SPOT THE DIFFERENCE"}</div></div>${timerHtml()}</div>${stageHtml(m?imgA():imgB())}</div>`;
 }
-/* 主持人 */
-const TXT={idle:"等待開始",memorize:"記憶時間（原圖）",title:"標題圖",find:"找碴時間",result:"結果公布"};
+function enterScreen(){const o=document.createElement("button");o.className="gate";o.setAttribute("aria-label","點一下畫面進入並開啟音效");o.innerHTML=`<span class="gtip">點一下畫面進入・開啟音效</span>`;
+ o.onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){ac=null}
+  try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}
+  o.remove();if(ac){entrySting();if(phase()==="idle")startAmb()}};document.body.appendChild(o)}
+
+/* ---------- 主持人 ---------- */
 let hk="";
 function renderHost(){
- app.innerHTML=`<main><h1>主持人控制台</h1><div class="card"><p id="hs"></p><div class="row"><button id="go">開始遊戲</button><button class="s" id="sk">跳到下一階段</button><button class="s" id="rs">回到等待畫面</button></div><div id="tw"></div></div><div class="card"><h2>即時排名（僅主持人可見）</h2><div id="rk"></div></div></main>`;
- const act=async a=>{let r=await api("/api/host/"+a,{});if(r&&r.auth){pin=prompt("請輸入主持人密碼")||"";r=await api("/api/host/"+a,{});if(r&&r.auth){pin="";alert("密碼錯誤")}}poll()};
- $q("go").onclick=()=>act("start");$q("sk").onclick=()=>act("skip");$q("rs").onclick=()=>{if(confirm("確定回到等待畫面？"))act("reset")};
+ app.innerHTML=`<main><header class="hhead"><div><div class="metal hh">老師的計謀</div><div class="en">HOST CONSOLE</div></div><p id="hs"></p></header>
+ <div class="card"><div class="row"><button id="go">開始遊戲</button><button class="s" id="sk">跳到下一階段</button><button class="s" id="rs">回到等待畫面</button></div>
+ <div class="row" id="pinrow" hidden style="margin-top:10px"><input id="pin" type="password" placeholder="主持人密碼" autocomplete="off"><button class="s" id="pinok">確認</button></div>
+ <p class="msg" id="msg"></p><div id="tw"></div><p class="hint">${HOST_HINT}</p></div>
+ <div class="card"><h2>即時排名</h2><div id="rk"></div></div></main>`;
+ $q("go").onclick=()=>hostAct("start");$q("sk").onclick=()=>hostAct("skip");
+ let armed=0;const rs=$q("rs");rs.onclick=()=>{if(Date.now()-armed<3000){armed=0;rs.textContent="回到等待畫面";hostAct("reset")}else{armed=Date.now();rs.textContent="再按一次確認";setTimeout(()=>{if(rs.isConnected)rs.textContent="回到等待畫面"},3000)}};
 }
-function hostUpdate(k){
- const ph=ST.phase,t=!!DUR[ph];
- $q("hs").textContent=`${TXT[ph]}　｜　第 ${ST.round} 回合　｜　已加入 ${ST.players.length} 人`;
- $q("go").disabled=t;$q("sk").disabled=!t;$q("go").textContent=ST.round?"再玩一回合":"開始遊戲";
- if(k!==hk){hk=k;$q("tw").innerHTML=t?timerHtml():""}
- const r=ST.ranking||[];$q("rk").innerHTML=r.length?`<ol class="rank">${r.map((p,i)=>`<li><span>${i+1}. ${esc(p.name)}</span><span>${p.score} 分</span></li>`).join("")}</ol>`:"<p>目前沒有玩家</p>";
+function hostUpdate(){
+ const ph=phase(),t=!!DUR[ph],k=pkey();
+ $q("hs").textContent=`${TXT[ph]}　｜　第 ${round()} 回合　｜　玩家 ${players().length} 人`;
+ $q("go").disabled=t;$q("sk").disabled=!t;$q("go").textContent=round()?"再玩一回合":"開始遊戲";
+ if(k!==hk){hk=k;$q("tw").innerHTML=timerHtml()}
+ const r=ranking();$q("rk").innerHTML=r.length?`<ol class="rank">${r.map((p,i)=>`<li><span>${i+1}. ${esc(p.name)}</span><span>${+p.score} 分</span></li>`).join("")}</ol>`:"<p>目前沒有玩家</p>";
 }
-function tick(){if(!ST||!DUR[ST.phase])return;const tm=$q("tm");if(tm){tm.textContent=remain();$q("tb").style.width=remain()/DUR[ST.phase]*100+"%"}}
-if(view==="screen"){const b=document.createElement("button");b.className="s";b.style.cssText="position:fixed;right:12px;top:12px;z-index:5";b.textContent="🔊 開啟音效";b.onclick=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();b.remove()};document.body.appendChild(b)}
-app.innerHTML="<main><p>連線中…</p></main>";
-poll();setInterval(poll,1000);setInterval(tick,250);
+
+/* ---------- 玩家 ---------- */
+let sig="",lock=0,renaming=false;
+function renderPlayer(){
+ const m=renaming?null:meInfo(),ph=phase(),hero=`<img class="hero" src="${IMG_T}" alt="老師的計謀">`;let b="";
+ if(!m)b=`${hero}<div class="card"><h2>輸入名字加入遊戲</h2><form class="row" id="jf" style="margin-top:10px"><input id="nm" maxlength="12" placeholder="你的名字" autocomplete="off" value="${esc(lsG("spot-name"))}"><button>加入</button></form></div>`;
+ else if(ph==="idle")b=`${hero}<div class="card"><div class="row sp"><h2>${esc(m.name)}，你好</h2><button class="s" id="rn">換名字</button></div><p>已加入，等待主持人開始。</p></div>`;
+ else if(ph==="memorize")b=`<div class="card"><h2>請看前方大螢幕</h2><p>30 秒後圖片會消失，記住所有細節。</p>${timerHtml()}</div>`;
+ else if(ph==="title")b=`${hero}<div class="card"><h1 class="metal">準備</h1><p>找碴圖馬上出現。</p></div>`;
+ else if(ph==="find")b=`<div class="card"><div class="row sp"><h2>點出不同處</h2><span class="pill">${m.score} / 10</span></div>${timerHtml()}<p>點錯會暫停 2 秒，請看清楚再點。圖太小可以把手機橫放，或用兩指放大。</p></div>${stageHtml(imgB(),circles(myCircles()),"st")}`;
+ else{const rk=myRank();b=`<div class="card"><h2>你的成績：${m.score} 分${rk?`（第 ${rk} 名）`:""}</h2>${top3Html()}</div>${stageHtml(imgB(),circles(myCircles())+circles(missed(),1))}<p>紅圈是你找到的，黃色虛線是沒找到的。</p>`}
+ app.innerHTML=`<main>${b}</main>`;
+ const f=$q("jf");if(f)f.onsubmit=e=>{e.preventDefault();const n=$q("nm").value.trim();if(!n)return;lsS("spot-name",n);renaming=false;sig="";join(n)};
+ const rn=$q("rn");if(rn)rn.onclick=()=>{renaming=true;sig="";renderPlayer()};
+ const st=$q("st");if(st)st.onclick=ev=>tap(ev,st);
+}
+async function tap(ev,st){
+ if(Date.now()<lock||phase()!=="find")return;
+ const b=st.getBoundingClientRect(),k=1672/b.width,x=(ev.clientX-b.left)*k,y=(ev.clientY-b.top)*k;
+ const r=await tapAt(x,y);if(!r||r.lock||r.hit)return;
+ lock=Date.now()+2000;st.classList.remove("shake");void st.offsetWidth;st.classList.add("shake");
+ const s=st.querySelector("svg");s.insertAdjacentHTML("beforeend",`<g class="x"><circle cx="${x}" cy="${y}" r="26" fill="#e5484d" opacity=".85"/><path d="M${x-12} ${y-12}l24 24M${x+12} ${y-12}l-24 24" stroke="#fff" stroke-width="7"/></g>`);setTimeout(()=>{const g=s.querySelector(".x");g&&g.remove()},1200);
+}
+
+/* ---------- 狀態分派與計時 ---------- */
+function onChange(){
+ const k=pkey();
+ if(view==="screen"){if(k!==key){key=k;clearAw();lastBeep=-1;renderScreen();phaseSnd(phase())}else if(phase()==="idle")updLobby()}
+ else if(view==="host"){if(!$q("hs"))renderHost();hostUpdate()}
+ else{const m=meInfo(),s=k+"|"+renaming+"|"+(m?m.name+":"+m.score:"-")+"|"+(phase()==="result"?(myRank()||"")+":"+top3().map(p=>p.name+p.score).join(","):"");if(s!==sig){sig=s;renderPlayer()}}
+}
+function uiTick(){
+ dataTick();
+ const d=DUR[phase()],tm=$q("tm");if(!d||!tm)return;
+ const r=remain();tm.textContent=r;$q("tb").style.width=remainMs()/(d*10)+"%";
+ const w=tm.closest(".timer");if(w)w.classList.toggle("hot",r<=5&&phase()!=="title");
+ if(view==="screen"&&ac&&phase()!=="title"&&r<=5&&r>0&&r!==lastBeep){lastBeep=r;tickSnd(r)}
+}
+document.documentElement.style.setProperty("--title",`url("${IMG_T}")`);
+window.addEventListener("hashchange",()=>location.reload());
+if(view==="screen")enterScreen();
+dataInit();setInterval(uiTick,200);
+}
 </script></body></html>
