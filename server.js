@@ -20,7 +20,7 @@ const hits = new Map(), fails = new Map(); // 每個 IP 的請求量與密碼錯
 setInterval(() => { hits.clear(); }, 60e3); setInterval(() => { fails.clear(); }, 600e3);
 const SPEED = parseFloat(process.env.SPEED || "1"); // 測試用：數字越小，計時越快
 const DUR = { memorize: 30, title: 2, find: 60 };
-const NEXT = { memorize: "title", title: "find", find: "result" };
+const NEXT = { memorize: "title", title: "find", find: "ended" };
 const DIFFS = [{x:985,y:42,r:44},{x:222,y:365,r:72},{x:1375,y:38,r:44},{x:1485,y:445,r:66},{x:1195,y:490,r:44},{x:140,y:604,r:38},{x:803,y:790,r:38},{x:1525,y:840,r:40},{x:421,y:370,r:32},{x:1134,y:80,r:44}];
 const S = { phase: "idle", round: 0, startedAt: Date.now(), top: [] };
 const P = new Map();
@@ -89,6 +89,7 @@ http.createServer(async (req, res) => {
       S.round++; for (const q of P.values()) { q.round = S.round; q.score = 0; q.found = []; q.last = 1e12; q.lockUntil = 0; }
       S.top = []; setPhase("memorize");
     } else if (a === "skip" && DUR[S.phase]) setPhase(NEXT[S.phase]);
+    else if (a === "award" && S.phase === "ended") setPhase("result");
     else if (a === "reset") { S.top = []; setPhase("idle"); }
     return send(res, 200, { ok: true });
   }
@@ -101,7 +102,7 @@ http.createServer(async (req, res) => {
   }
   if (p === "/img/a.jpg" || p === "/img/b.jpg" || p === "/img/title.jpg") {
     const k = p === "/img/a.jpg" ? "a" : p === "/img/b.jpg" ? "b" : "t";
-    if (k === "b" && !["title", "find", "result"].includes(S.phase)) { res.writeHead(403); return res.end(); }
+    if (k === "b" && !["title", "find", "ended", "result"].includes(S.phase)) { res.writeHead(403); return res.end(); }
     res.writeHead(200, { ...SEC, "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" }); return res.end(IMG[k]);
   }
   if (p === "/" || p === "/screen" || p === "/host") { res.writeHead(200, { ...SEC, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" }); return res.end(page); }

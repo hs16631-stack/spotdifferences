@@ -112,8 +112,8 @@ ol.rank li:nth-child(-n+3){background:rgba(124,58,237,.18)}
 </head><body><div id="app"></div>
 <script>
 {
-const DUR={memorize:30,title:2,find:60},NEXT={memorize:"title",title:"find",find:"result"};
-const TXT={idle:"等待開始",memorize:"記憶時間（原圖）",title:"標題圖",find:"找碴時間",result:"結果公布"};
+const DUR={memorize:30,title:2,find:60},NEXT={memorize:"title",title:"find",find:"ended"};
+const TXT={idle:"等待開始",memorize:"記憶時間（原圖）",title:"標題圖",find:"找碴時間",ended:"時間到｜等待頒獎",result:"頒獎中"};
 const app=document.getElementById("app"),$q=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const lsG=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -152,7 +152,7 @@ function dataTick(){if(DUR[ST.phase]&&remainMs()<=0&&Date.now()-lastPoll>250)pol
 function dataInit(){app.innerHTML="<main><p>連線中…</p></main>";poll();setInterval(poll,1000)}
 
 /* ---------- 音效：全部由瀏覽器即時合成 ---------- */
-let ac=null,master=null,amb=null,applauseBuf=null;
+let ac=null,master=null,amb=null;
 function D(){if(!master){master=ac.createDynamicsCompressor();master.threshold.value=-12;master.knee.value=10;master.ratio.value=5;master.connect(ac.destination)}return master}
 function noiseBuf(sec){const b=ac.createBuffer(1,Math.max(1,Math.floor(ac.sampleRate*sec)),ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 function note(f,t,d,ty,v,dest){const o=ac.createOscillator(),e=ac.createGain();o.type=ty;o.frequency.value=f;e.gain.setValueAtTime(.001,t);e.gain.linearRampToValueAtTime(v,t+.02);e.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(e);e.connect(dest||D());o.start(t);o.stop(t+d+.05)}
@@ -173,31 +173,16 @@ function phaseSnd(ph){if(!ac)return;const t=ac.currentTime;
  if(ph==="memorize"){kick(t,.7);note(55,t,1.6,"triangle",.25)}
  else if(ph==="title"){kick(t,.9);crash(t,.28);note(41.2,t,2,"sawtooth",.08)}
  else if(ph==="find"){brass(329.63,t,.18,.1);brass(440,t+.18,.5,.12)}}
-function chime(i){const t=ac.currentTime;kick(t,.5);(i===2?[392,493.88]:[440,554.37,659.25]).forEach((f,k)=>note(f,t+k*.12,.9,"triangle",.14))}
-function drumroll(t,dur){const nb=noiseBuf(.08);let x=t,step=.09;const end=t+dur;
- while(x<end){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),e=ac.createGain(),v=.06+.3*((x-t)/dur);s.buffer=nb;f.type="bandpass";f.frequency.value=1800;f.Q.value=.7;e.gain.setValueAtTime(v,x);e.gain.exponentialRampToValueAtTime(.001,x+.07);s.connect(f);f.connect(e);e.connect(D());s.start(x);s.stop(x+.08);x+=step;step=Math.max(.035,step*.965)}}
-function fanfare(t){[[392,0,.16],[392,.18,.16],[392,.36,.16],[523.25,.54,.5],[440,1.08,.14],[493.88,1.24,.14]].forEach(([f,dt,d])=>{brass(f,t+dt,d,.12);brass(f/2,t+dt,d,.07)});
- [523.25,659.25,783.99,1046.5,261.63].forEach((f,k)=>brass(f,t+1.4,2.2,k===4?.09:.07));kick(t+1.4,.9);crash(t+1.4,.32)}
-function makeApplause(dur){ // 數百個短噪音拍手聲疊成的掌聲，先算好存成音訊緩衝
- const sr=ac.sampleRate,n=Math.floor(sr*dur),b=ac.createBuffer(2,n,sr);let peak=0;
- for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);
-  for(let k=0;k<dur*150;k++){const at=Math.random()*dur,env=Math.min(1,at/.5)*(at>dur*.5?Math.max(0,1-(at-dur*.5)/(dur*.5)):1);if(Math.random()>env)continue;
-   const st=Math.floor(at*sr),len=Math.floor(sr*(.004+Math.random()*.008)),amp=.2+Math.random()*.3,fc=800+Math.random()*1800;
-   const a=Math.exp(-2*Math.PI*fc*1.7/sr),c=Math.exp(-2*Math.PI*fc*.55/sr),dec=Math.exp(-1/len);let l1=0,l2=0,env2=1;
-   for(let i=0;i<len*5&&st+i<n;i++){const w=(Math.random()*2-1)*env2;env2*=dec;l1=a*l1+(1-a)*w;l2=c*l2+(1-c)*w;d[st+i]+=amp*(l1-l2)*3}}
-  for(let i=0;i<n;i++){const v=Math.abs(d[i]);if(v>peak)peak=v}}
- const g=peak>0?.8/peak:1;for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]*=g}
- return b}
-function applause(t){try{if(!applauseBuf)applauseBuf=makeApplause(7);const s=ac.createBufferSource(),e=ac.createGain();s.buffer=applauseBuf;e.gain.value=.7;s.connect(e);e.connect(D());s.start(t)}catch(e){}}
-function cheer(t,dur){ // 人群「喔～耶」：多個帶顫音的人聲共振峰 + 氣音
- const bus=ac.createGain();bus.gain.setValueAtTime(.001,t);bus.gain.linearRampToValueAtTime(.45,t+.35);bus.gain.setValueAtTime(.45,t+dur*.45);bus.gain.exponentialRampToValueAtTime(.001,t+dur);bus.connect(D());
- const F=[[730,7,1],[1090,8,.55],[2440,9,.2]].map(([f,q,g])=>{const b=ac.createBiquadFilter(),gg=ac.createGain();b.type="bandpass";b.frequency.value=f;b.Q.value=q;gg.gain.value=g*5;b.connect(gg);gg.connect(bus);return b});
- for(let i=0;i<16;i++){const base=(i%2?255:140)*(.85+Math.random()*.4),o=ac.createOscillator(),e=ac.createGain(),vib=ac.createOscillator(),vg=ac.createGain(),st=t+Math.random()*.5;
-  o.type="sawtooth";o.frequency.setValueAtTime(base,st);o.frequency.linearRampToValueAtTime(base*1.5,st+.35+Math.random()*.3);o.frequency.linearRampToValueAtTime(base*1.22,st+dur*.6);o.frequency.linearRampToValueAtTime(base*.9,st+dur);
-  vib.frequency.value=5+Math.random()*2;vg.gain.value=base*.03;vib.connect(vg);vg.connect(o.frequency);
-  e.gain.setValueAtTime(.001,st);e.gain.linearRampToValueAtTime(.045,st+.15);e.gain.setValueAtTime(.045,st+dur*.6);e.gain.exponentialRampToValueAtTime(.001,st+dur);
-  o.connect(e);F.forEach(f=>e.connect(f));o.start(st);vib.start(st);o.stop(st+dur+.1);vib.stop(st+dur+.1)}
- const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();s.buffer=noiseBuf(dur);bp.type="bandpass";bp.frequency.value=1200;bp.Q.value=.6;ng.gain.value=.22;s.connect(bp);bp.connect(ng);ng.connect(bus);s.start(t)}
+/* 頒獎音樂：舒伯特《軍隊進行曲》（D.733 No.1，公有領域）。音符資料 MARCH 由 MIDI 轉出，沒有資料時頒獎畫面靜音 */
+const MARCH=null;
+let mar=null;
+function startMarch(){if(!ac||mar||!MARCH||!MARCH.n.length)return;
+ const g=ac.createGain();g.gain.value=.6;g.connect(D());const spb=60/MARCH.bpm,len=MARCH.len*spb;let base=ac.currentTime+.15;
+ const lead=(f,t,d)=>{const lp=ac.createBiquadFilter(),e=ac.createGain();lp.type="lowpass";lp.frequency.value=Math.min(6000,f*5);e.gain.setValueAtTime(.001,t);e.gain.linearRampToValueAtTime(.16,t+.015);e.gain.setValueAtTime(.12,t+Math.max(.03,d*.6));e.gain.exponentialRampToValueAtTime(.001,t+d);lp.connect(e);e.connect(g);[1,1.006].forEach(m=>{const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=f*m;o.connect(lp);o.start(t);o.stop(t+d+.05)})};
+ const bass=(f,t,d)=>note(f,t,d,"triangle",.2,g);
+ const sched=()=>{while(base<ac.currentTime+2){MARCH.n.forEach(([m,b,d])=>{const f=440*Math.pow(2,(m-69)/12),t=base+b*spb,dd=Math.max(.06,d*spb*.92);if(t<ac.currentTime-.05)return;m>=60?lead(f,t,dd):bass(f,t,dd)});base+=len}};
+ sched();mar={g,hb:setInterval(sched,500)}}
+function stopMarch(){if(!mar)return;const a=mar;mar=null;clearInterval(a.hb);try{a.g.gain.cancelScheduledValues(ac.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,ac.currentTime);a.g.gain.linearRampToValueAtTime(0,ac.currentTime+.4)}catch(e){}}
 
 /* ---------- 共用畫面元件 ---------- */
 const TROPHY=`<svg viewBox="0 0 200 222" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#8a5a00"/><stop offset=".28" stop-color="#ffe38a"/><stop offset=".52" stop-color="#f5b800"/><stop offset=".78" stop-color="#fff4be"/><stop offset="1" stop-color="#9c6400"/></linearGradient></defs>
@@ -216,7 +201,7 @@ function hostMsg(s){const m=$q("msg");if(m)m.textContent=s}
 
 /* ---------- 大螢幕 ---------- */
 let key="",awT=[],lastBeep=-1,lastChips=null;
-function clearAw(){awT.forEach(clearTimeout);awT=[];const o=document.querySelector(".ov");o&&o.remove()}
+function clearAw(){awT.forEach(clearTimeout);awT=[];stopMarch();const o=document.querySelector(".ov");o&&o.remove()}
 function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const c=$q("cf");if(!c)return;const x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const C=["#c084fc","#e9d5ff","#f5c542","#ffffff","#7c3aed"],P=Array.from({length:180},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,w:7+Math.random()*9,c:C[Math.floor(Math.random()*C.length)],a:Math.random()*6}));(function f(){if(!c.isConnected)return;x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.a+=.1;p.x+=Math.sin(p.a)*2;if(p.y>c.height)p.y=-10;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.w,p.w*.6)});requestAnimationFrame(f)})()}
 function renderLobby(){
  app.innerHTML=`<div class="lobby"><div class="art" role="img" aria-label="老師的計謀"></div><div class="dock"><div class="qrbox"><div class="qr" id="qr"></div><p class="scan">手機掃描加入</p><p class="link">${esc(LINK)}</p></div><div class="plist"><h2>已加入 <span class="n2" id="cnt">0</span> 位玩家</h2><div class="chips" id="chips"></div></div></div></div>`;
@@ -229,16 +214,15 @@ function renderAward(){
  app.innerHTML=`<div class="award"><canvas id="cf"></canvas><h1 id="at" class="metal pulse">公布前三名</h1>
  <div class="pods"><div class="crown" id="cr">${TROPHY}</div><div class="pod p2"></div><div class="pod p1"></div><div class="pod p3"></div></div>
  <div class="king" id="kg"></div><button class="s" id="ans" hidden>查看解答</button></div>`;
- if(ac)awT.push(setTimeout(()=>{try{applauseBuf=makeApplause(7)}catch(e){}},60));
+ if(ac)startMarch();
  const at=(ms,f)=>awT.push(setTimeout(f,ms)),P=[...document.querySelectorAll(".pod")],POS={0:1,1:0,2:2},RN=["第一名","第二名","第三名"],RM=["I","II","III"];
  const show=(r,i)=>{const p=r[i];if(!p)return;const el=P[POS[i]];el.innerHTML=`<div class="rk">${RM[i]}</div><b>${esc(p.name)}</b><span>${+p.score} 分</span>`;el.classList.add("up")};
  at(1500,()=>{const r=top3(),h=$q("at");if(!r.length){h.textContent="本回合沒有人得分";h.classList.remove("pulse");at(1500,()=>{const b=$q("ans");b.hidden=false;b.onclick=showAnswers});return}
   const order=[2,1].filter(i=>r[i]);
-  order.forEach((i,n)=>at(n*3000,()=>{h.textContent=RN[i];show(r,i);if(ac)chime(i)}));
+  order.forEach((i,n)=>at(n*3000,()=>{h.textContent=RN[i];show(r,i)}));
   const t1=order.length*3000;
-  at(t1,()=>{h.textContent="找碴王是……";if(ac)drumroll(ac.currentTime,2.4)});
-  at(t1+2500,()=>{h.classList.remove("pulse");h.textContent="找碴王";show(r,0);$q("cr").classList.add("in");$q("kg").textContent=r[0].name;confetti();
-   if(ac){const t=ac.currentTime;kick(t,1);fanfare(t+.05);applause(t+.25);cheer(t+.15,5.5)}});
+  at(t1,()=>{h.textContent="找碴王是……"});
+  at(t1+2500,()=>{h.classList.remove("pulse");h.textContent="找碴王";show(r,0);$q("cr").classList.add("in");$q("kg").textContent=r[0].name;confetti();});
   at(t1+8500,()=>{const b=$q("ans");b.hidden=false;b.onclick=showAnswers});
  });
 }
@@ -246,6 +230,7 @@ function renderScreen(){
  const ph=phase();ph==="idle"?startAmb():stopAmb();
  if(ph==="idle")return renderLobby();
  if(ph==="result")return renderAward();
+ if(ph==="ended"){app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">時間到！</div><div class="en">TIME'S UP</div></div><p class="pill pulse">等待主持人頒獎…</p></div>${stageHtml(imgB())}</div>`;return}
  if(ph==="title"){app.innerHTML=`<div class="tfull" role="img" aria-label="老師的計謀"></div>`;return}
  const m=ph==="memorize";
  app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">${m?"記住這張圖":"找出 10 處不同"}</div><div class="en">${m?"MEMORIZE":"SPOT THE DIFFERENCE"}</div></div>${timerHtml()}</div>${stageHtml(m?imgA():imgB())}</div>`;
@@ -259,17 +244,17 @@ function enterScreen(){const o=document.createElement("button");o.className="gat
 let hk="";
 function renderHost(){
  app.innerHTML=`<main><header class="hhead"><div><div class="metal hh">老師的計謀</div><div class="en">HOST CONSOLE</div></div><p id="hs"></p></header>
- <div class="card"><div class="row"><button id="go">開始遊戲</button><button class="s" id="sk">跳到下一階段</button><button class="s" id="rs">回到等待畫面</button></div>
+ <div class="card"><div class="row"><button id="go">開始遊戲</button><button class="s" id="sk">跳到下一階段</button><button id="aw" disabled>頒獎</button><button class="s" id="rs">回到等待畫面</button></div>
  <div class="row" id="pinrow" hidden style="margin-top:10px"><input id="pin" type="password" placeholder="主持人密碼" autocomplete="off"><button class="s" id="pinok">確認</button></div>
  <p class="msg" id="msg"></p><div id="tw"></div><p class="hint">${HOST_HINT}</p></div>
  <div class="card"><h2>即時排名</h2><div id="rk"></div></div></main>`;
- $q("go").onclick=()=>hostAct("start");$q("sk").onclick=()=>hostAct("skip");
+ $q("go").onclick=()=>hostAct("start");$q("aw").onclick=()=>hostAct("award");$q("sk").onclick=()=>hostAct("skip");
  let armed=0;const rs=$q("rs");rs.onclick=()=>{if(Date.now()-armed<3000){armed=0;rs.textContent="回到等待畫面";hostAct("reset")}else{armed=Date.now();rs.textContent="再按一次確認";setTimeout(()=>{if(rs.isConnected)rs.textContent="回到等待畫面"},3000)}};
 }
 function hostUpdate(){
  const ph=phase(),t=!!DUR[ph],k=pkey();
  $q("hs").textContent=`${TXT[ph]}　｜　第 ${round()} 回合　｜　玩家 ${players().length} 人`;
- $q("go").disabled=t;$q("sk").disabled=!t;$q("go").textContent=round()?"再玩一回合":"開始遊戲";
+ $q("go").disabled=t;$q("sk").disabled=!t;$q("aw").disabled=ph!=="ended";$q("aw").classList.toggle("pulse",ph==="ended");$q("go").textContent=round()?"再玩一回合":"開始遊戲";
  if(k!==hk){hk=k;$q("tw").innerHTML=timerHtml()}
  const r=ranking();$q("rk").innerHTML=r.length?`<ol class="rank">${r.map((p,i)=>`<li><span>${i+1}. ${esc(p.name)}</span><span>${+p.score} 分</span></li>`).join("")}</ol>`:"<p>目前沒有玩家</p>";
 }
@@ -283,6 +268,7 @@ function renderPlayer(){
  else if(ph==="memorize")b=`<div class="card"><h2>請看前方大螢幕</h2><p>30 秒後圖片會消失，記住所有細節。</p>${timerHtml()}</div>`;
  else if(ph==="title")b=`${hero}<div class="card"><h1 class="metal">準備</h1><p>找碴圖馬上出現。</p></div>`;
  else if(ph==="find")b=`<div class="card"><div class="row sp"><h2>點出不同處</h2><span class="pill">${m.score} / 10</span></div>${timerHtml()}<p>點錯會暫停 2 秒，請看清楚再點。圖太小可以把手機橫放，或用兩指放大。</p></div>${stageHtml(imgB(),circles(myCircles()),"st")}`;
+ else if(ph==="ended")b=`<div class="card"><h2>時間到！你找到 ${m.score} / 10 處</h2><p>請看前方大螢幕，等待主持人頒獎。</p></div>${stageHtml(imgB(),circles(myCircles()),"")}`;
  else{const rk=myRank();b=`<div class="card"><h2>你的成績：${m.score} 分${rk?`（第 ${rk} 名）`:""}</h2>${top3Html()}</div>${stageHtml(imgB(),circles(myCircles())+circles(missed(),1))}<p>紅圈是你找到的，黃色虛線是沒找到的。</p>`}
  app.innerHTML=`<main>${b}</main>`;
  const f=$q("jf");if(f)f.onsubmit=e=>{e.preventDefault();const n=$q("nm").value.trim();if(!n)return;lsS("spot-name",n);renaming=false;sig="";join(n)};
