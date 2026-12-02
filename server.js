@@ -64,7 +64,8 @@ http.createServer(async (req, res) => {
     const out = { now, phase: S.phase, round: S.round, level: S.level, startedAt: S.startedAt, pinRequired: true,
       players: [...P.values()].filter(x => now - x.seen < 300000).map(x => x.name),
       me: me ? { name: me.name, score: me.score, total: tot(me), found: me.found, circles: me.found.map(circ), rank: S.phase === "result" ? rankOf(me, ranking()) : null } : null };
-    if (S.phase === "result") { out.top = S.top; out.answers = DIFFS(); }
+    if (S.phase === "result" || S.phase === "ended") out.answers = DIFFS();
+    if (S.phase === "result") out.top = S.top;
     if (u.searchParams.get("host")) { const rl = ranking(); out.ranking = rl.map(x => ({ name: x.name, score: tot(x), lv: x.score, rank: rankOf(x, rl) })); }
     return send(res, 200, out);
   }

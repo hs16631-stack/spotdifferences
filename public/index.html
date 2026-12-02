@@ -104,6 +104,7 @@ ol.rank li:nth-child(-n+3){background:rgba(124,58,237,.18)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .king{min-height:1.3em;font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(30px,5vw,72px);color:#fff;text-shadow:0 0 24px var(--glow)}
 .ov{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;gap:10px;padding:14px max(2vw,16px);align-content:start}
+.pair{display:grid;gap:10px}.pair figure{margin:0}.pair figcaption{font-size:14px;letter-spacing:.2em;color:#cbd5e1;margin-bottom:4px;text-align:center}.screen .pair{grid-template-columns:1fr 1fr;gap:14px}.screen .pair .stage{width:100%}.legend{font-size:14px;text-align:center;opacity:.85;margin-top:6px}
 .ov .stage{width:min(100%,calc((100vh - 110px) * 1672 / 941));margin:0 auto}
 .pulse{animation:pu 1.2s infinite}@keyframes pu{50%{opacity:.45}}
 @media (max-width:800px){.dock{grid-template-columns:1fr}.art{flex:none;min-height:0;aspect-ratio:16/9;background-size:contain}}
@@ -205,6 +206,7 @@ function renderLobby(){
  qrInto($q("qr"));
 }
 function updLobby(){if(!$q("cnt"))return renderLobby();const p=players(),s=p.join("\n");if(s===lastChips)return;lastChips=s;$q("cnt").textContent=p.length;$q("chips").innerHTML=p.map(n=>`<span>${esc(n)}</span>`).join("")||`<p>等待玩家加入…</p>`}
+function pairHtml(svg){return `<div class="pair"><figure><figcaption>原圖</figcaption>${stageHtml(imgA(),svg)}</figure><figure><figcaption>修改後</figcaption>${stageHtml(imgB(),svg)}</figure></div>`}
 function showAnswers(){const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="row sp"><h2 class="metal" style="font-size:36px">解答</h2><button id="cl">關閉</button></div>`+stageHtml(imgB(),circles(answers()));document.body.appendChild(o);o.querySelector("#cl").onclick=()=>o.remove()}
 function renderAward(){
  app.innerHTML=`<div class="award"><canvas id="cf"></canvas><h1 id="at" class="metal pulse">兩關累積積分・前三名</h1>
@@ -227,7 +229,7 @@ function renderScreen(){
  const ph=phase();ph==="idle"?startAmb():stopAmb();
  if(ph==="idle")return renderLobby();
  if(ph==="result")return renderAward();
- if(ph==="ended"){const l1=lv()===1;app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">${l1?"第 1 關結束":"第 2 關結束"}</div><div class="en">LEVEL ${lv()} · TIME'S UP</div></div><p class="pill pulse">${l1?"等待主持人前往第二關…":"等待主持人頒獎…"}</p></div>${stageHtml(imgB())}</div>`;return}
+ if(ph==="ended"){const l1=lv()===1;app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">${l1?"第 1 關結束":"第 2 關結束"}</div><div class="en">LEVEL ${lv()} · TIME'S UP</div></div><p class="pill pulse">${l1?"等待主持人前往第二關…":"等待主持人頒獎…"}</p></div>${pairHtml(circles(answers()))}<p class="legend">紅圈＝兩張圖的 10 處不同</p></div>`;return}
  if(ph==="title"){app.innerHTML=`<div class="tfull" role="img" aria-label="老師的計謀"></div>`;return}
  const m=ph==="memorize";
  app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">${m?"第 "+lv()+" 關・記住這張圖":"第 "+lv()+" 關・找出 10 處不同"}</div><div class="en">LEVEL ${lv()} · ${m?"MEMORIZE":"SPOT THE DIFFERENCE"}</div></div>${timerHtml()}</div>${stageHtml(m?imgA():imgB())}</div>`;
@@ -265,7 +267,7 @@ function renderPlayer(){
  else if(ph==="memorize")b=`<div class="card"><h2>第 ${lv()} 關・請看前方大螢幕</h2><p>30 秒後圖片會消失，記住所有細節。</p>${timerHtml()}</div>`;
  else if(ph==="title")b=`${hero}<div class="card"><h1 class="metal">準備</h1><p>找碴圖馬上出現。</p></div>`;
  else if(ph==="find")b=`<div class="card"><div class="row sp"><h2>第 ${lv()} 關・點出不同處</h2><span class="pill">${m.score} / 10</span></div>${timerHtml()}<p>點錯會暫停 2 秒，請看清楚再點。圖太小可以把手機橫放，或用兩指放大。</p></div>${stageHtml(imgB(),circles(myCircles()),"st")}`;
- else if(ph==="ended")b=`<div class="card"><h2>第 ${lv()} 關結束！本關 ${m.score} / 10 處</h2><p>目前累積 ${m.total||0} 分。${lv()===1?"請看前方大螢幕，等待主持人前往第二關。":"請看前方大螢幕，等待主持人頒獎。"}</p></div>${stageHtml(imgB(),circles(myCircles()),"")}`;
+ else if(ph==="ended")b=`<div class="card"><h2>第 ${lv()} 關結束！本關 ${m.score} / 10 處</h2><p>目前累積 ${m.total||0} 分。${lv()===1?"請看前方大螢幕，等待主持人前往第二關。":"請看前方大螢幕，等待主持人頒獎。"}</p></div>${pairHtml(circles(myCircles())+circles(missed(),true))}<p class="legend">紅圈＝你找到的　黃色虛線＝沒找到的</p>`;
  else{const rk=myRank();b=`<div class="card"><h2>兩關累積：${m.total||0} 分${rk?`（第 ${rk} 名）`:""}</h2><p>第 ${lv()} 關：${m.score} 分</p>${top3Html()}</div>${stageHtml(imgB(),circles(myCircles())+circles(missed(),1))}<p>紅圈是你找到的，黃色虛線是沒找到的。</p>`}
  app.innerHTML=`<main>${b}</main>`;
  const f=$q("jf");if(f)f.onsubmit=e=>{e.preventDefault();const n=$q("nm").value.trim();if(!n)return;lsS("spot-name",n);renaming=false;sig="";join(n)};
