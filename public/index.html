@@ -90,8 +90,8 @@ ol.rank li:nth-child(-n+3){background:rgba(124,58,237,.18)}
 .award canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .award h1{font-size:clamp(40px,7vw,104px);min-height:1.2em;margin:0}
 .pods{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:2vw;height:60vh}
-.pod{width:min(26vw,320px);background:linear-gradient(180deg,#2c1a44,#120a1c);border:2px solid #9d8fb5;border-bottom:0;border-radius:8px 8px 0 0;height:0;opacity:0;overflow:hidden;transition:height 1s cubic-bezier(.2,.9,.3,1.1),opacity .4s;padding-top:12px}
-.pod.up{height:var(--h);opacity:1}
+.pod{width:min(30vw,380px);background:linear-gradient(180deg,#2c1a44,#120a1c);border:2px solid #9d8fb5;border-bottom:0;border-radius:8px 8px 0 0;min-height:var(--h);opacity:0;transform:translateY(70px);transition:transform 1s cubic-bezier(.2,.9,.3,1.1),opacity .5s;padding:12px 6px 8px;box-sizing:border-box}
+.pod.up{opacity:1;transform:none}
 .p1{--h:max(35vh,250px);border-color:var(--lav);box-shadow:0 0 44px var(--glow)}.p2{--h:max(28vh,205px)}.p3{--h:max(23vh,170px)}
 .pod .rk{font-family:"Cinzel",Georgia,serif;font-weight:700;font-size:clamp(24px,3vw,46px);color:var(--lav);line-height:1}
 .pod b{display:block;font-size:clamp(20px,2.8vw,40px);overflow-wrap:anywhere;padding:0 8px}
@@ -214,14 +214,14 @@ function renderAward(){
  <div class="king" id="kg"></div><button class="s" id="ans" hidden>查看解答</button></div>`;
  if(ac)startMarch();
  const at=(ms,f)=>awT.push(setTimeout(f,ms)),P=[...document.querySelectorAll(".pod")],POS={1:1,2:0,3:2},RN=["第一名","第二名","第三名"],RM=["I","II","III"];
- const nm=g=>g.names.length>3?`<b style="font-size:clamp(13px,1.7vw,24px)">${g.names.map(esc).join("、")}</b>`:`<b${g.names.length>1?' style="font-size:clamp(16px,2.2vw,32px)"':""}>${g.names.map(esc).join("<br>")}</b>`;
+ const nm=g=>g.names.length>6?`<b style="font-size:clamp(11px,1.3vw,18px);line-height:1.25">${g.names.map(esc).join("、")}</b>`:g.names.length>3?`<b style="font-size:clamp(13px,1.7vw,24px);line-height:1.25">${g.names.map(esc).join("、")}</b>`:`<b${g.names.length>1?' style="font-size:clamp(16px,2.2vw,32px)"':""}>${g.names.map(esc).join("<br>")}</b>`;
  const show=g=>{const el=P[POS[g.rank]];if(!el)return;el.innerHTML=`<div class="rk">${RM[g.rank-1]}</div>${nm(g)}<span>${+g.score} 分</span>`;el.classList.add("up")};
  at(1500,()=>{const r=top3(),h=$q("at");if(!r.length){h.textContent="沒有人得分";h.classList.remove("pulse");at(1500,()=>{const b=$q("ans");b.hidden=false;b.onclick=showAnswers});return}
   const order=r.filter(g=>g.rank>1).sort((a,b)=>b.rank-a.rank),king=r.find(g=>g.rank===1);
   order.forEach((g,n)=>at(n*3000,()=>{h.textContent=RN[g.rank-1]+(g.names.length>1?"（並列）":"");show(g)}));
   const t1=order.length*3000;
   at(t1,()=>{h.textContent="找碴王是……"});
-  at(t1+2500,()=>{h.classList.remove("pulse");h.textContent=king&&king.names.length>1?"並列找碴王":"找碴王";if(king){show(king);$q("kg").textContent=king.names.join("、")}$q("cr").classList.add("in");confetti()});
+  at(t1+2500,()=>{h.classList.remove("pulse");h.textContent=king&&king.names.length>1?"並列找碴王":"找碴王";if(king){show(king);$q("kg").textContent=king.names.join("、")}{const k=P[1],cr=$q("cr");if(k)cr.style.bottom=(k.offsetHeight+8)+"px"}$q("cr").classList.add("in");confetti()});
   at(t1+8500,()=>{const b=$q("ans");b.hidden=false;b.onclick=showAnswers});
  });
 }

@@ -31,8 +31,8 @@ const AWARD = fs.readFileSync(path.join(__dirname, "assets", "award.mp3"));
 
 const tot = q => (q.scores[1] || 0) + (q.scores[2] || 0);
 function ranking() { return [...P.values()].filter(p => p.round === S.round).sort((a, b) => tot(b) - tot(a) || a.last - b.last); }
-const rankOf = (q, l) => 1 + l.filter(x => tot(x) > tot(q)).length;
-function groups() { // 同分並列：名次 1,1,3 的算法，只取前三名次
+const rankOf = (q, l) => 1 + new Set(l.filter(x => tot(x) > tot(q)).map(tot)).size; // 同分並列，名次依「不同分數」遞增：1,1,2,3,3...
+function groups() { // 前三個「分數層級」全部列出
   const l = ranking().filter(p => tot(p) > 0), out = [];
   l.forEach(p => { const r = rankOf(p, l); if (r > 3) return; let g = out.find(x => x.rank === r); if (!g) { g = { rank: r, score: tot(p), names: [] }; out.push(g); } g.names.push(p.name); });
   return out.sort((a, b) => a.rank - b.rank);
