@@ -121,6 +121,7 @@ const lsG=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},lsS=(k,
 /* ---------- Render 版：伺服器是唯一的時鐘 ---------- */
 const view=/\/host\/?$/.test(location.pathname)?"host":/\/screen\/?$/.test(location.pathname)?"screen":"player";
 const LINK=location.origin+"/",IMG_T="/img/title.jpg";
+function marchData(){return fetch("/audio/award.mp3").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})}
 const HOST_HINT="大螢幕：網址後面加 /screen。計時與換階段由伺服器控制，主持人頁和大螢幕的倒數來自同一個時鐘。";
 let uid=lsG("spot-id");if(!uid){uid=Math.random().toString(36).slice(2)+Date.now().toString(36);lsS("spot-id",uid)}
 let ST={phase:"idle",round:0,startedAt:0,players:[]},off=null,offRtt=1e9,pin="",joining=false,lastPoll=0,inflight=false,pre="";
@@ -173,16 +174,11 @@ function phaseSnd(ph){if(!ac)return;const t=ac.currentTime;
  if(ph==="memorize"){kick(t,.7);note(55,t,1.6,"triangle",.25)}
  else if(ph==="title"){kick(t,.9);crash(t,.28);note(41.2,t,2,"sawtooth",.08)}
  else if(ph==="find"){brass(329.63,t,.18,.1);brass(440,t+.18,.5,.12)}}
-/* 頒獎音樂：舒伯特《軍隊進行曲》（D.733 No.1，公有領域）。音符資料 MARCH 由 MIDI 轉出，沒有資料時頒獎畫面靜音 */
-const MARCH=null;
-let mar=null;
-function startMarch(){if(!ac||mar||!MARCH||!MARCH.n.length)return;
- const g=ac.createGain();g.gain.value=.6;g.connect(D());const spb=60/MARCH.bpm,len=MARCH.len*spb;let base=ac.currentTime+.15;
- const lead=(f,t,d)=>{const lp=ac.createBiquadFilter(),e=ac.createGain();lp.type="lowpass";lp.frequency.value=Math.min(6000,f*5);e.gain.setValueAtTime(.001,t);e.gain.linearRampToValueAtTime(.16,t+.015);e.gain.setValueAtTime(.12,t+Math.max(.03,d*.6));e.gain.exponentialRampToValueAtTime(.001,t+d);lp.connect(e);e.connect(g);[1,1.006].forEach(m=>{const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=f*m;o.connect(lp);o.start(t);o.stop(t+d+.05)})};
- const bass=(f,t,d)=>note(f,t,d,"triangle",.2,g);
- const sched=()=>{while(base<ac.currentTime+2){MARCH.n.forEach(([m,b,d])=>{const f=440*Math.pow(2,(m-69)/12),t=base+b*spb,dd=Math.max(.06,d*spb*.92);if(t<ac.currentTime-.05)return;m>=60?lead(f,t,dd):bass(f,t,dd)});base+=len}};
- sched();mar={g,hb:setInterval(sched,500)}}
-function stopMarch(){if(!mar)return;const a=mar;mar=null;clearInterval(a.hb);try{a.g.gain.cancelScheduledValues(ac.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,ac.currentTime);a.g.gain.linearRampToValueAtTime(0,ac.currentTime+.4)}catch(e){}}
+/* 頒獎音樂：主持人提供的《軍隊進行曲》錄音（award.mp3），頒獎時才播放，沒有其他音效 */
+let marBuf=null,marLoad=null,mar=null;
+function loadMarch(){if(!ac)return Promise.resolve(null);if(marBuf)return Promise.resolve(marBuf);if(!marLoad)marLoad=marchData().then(ab=>new Promise((ok,no)=>ac.decodeAudioData(ab,ok,no))).then(b=>(marBuf=b)).catch(()=>{marLoad=null;return null});return marLoad}
+function startMarch(){if(!ac||mar)return;const tok={};mar=tok;loadMarch().then(b=>{if(mar!==tok||!b)return;const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.05;s.buffer=b;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.9,t+.4);s.connect(g);g.connect(D());s.start(t);tok.s=s;tok.g=g})}
+function stopMarch(){if(!mar)return;const a=mar;mar=null;if(!a.g)return;try{a.g.gain.cancelScheduledValues(ac.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,ac.currentTime);a.g.gain.linearRampToValueAtTime(0,ac.currentTime+.4);a.s.stop(ac.currentTime+.5)}catch(e){}}
 
 /* ---------- 共用畫面元件 ---------- */
 const TROPHY=`<svg viewBox="0 0 200 222" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#8a5a00"/><stop offset=".28" stop-color="#ffe38a"/><stop offset=".52" stop-color="#f5b800"/><stop offset=".78" stop-color="#fff4be"/><stop offset="1" stop-color="#9c6400"/></linearGradient></defs>
@@ -238,7 +234,7 @@ function renderScreen(){
 function enterScreen(){const o=document.createElement("button");o.className="gate";o.setAttribute("aria-label","點一下畫面進入並開啟音效");o.innerHTML=`<span class="gtip">點一下畫面進入・開啟音效</span>`;
  o.onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){ac=null}
   try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}
-  o.remove();if(ac){entrySting();if(phase()==="idle")startAmb()}};document.body.appendChild(o)}
+  o.remove();if(ac){entrySting();loadMarch();if(phase()==="idle")startAmb()}};document.body.appendChild(o)}
 
 /* ---------- 主持人 ---------- */
 let hk="";

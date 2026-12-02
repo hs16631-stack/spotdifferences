@@ -26,6 +26,7 @@ const S = { phase: "idle", round: 0, startedAt: Date.now(), top: [] };
 const P = new Map();
 const page = fs.readFileSync(path.join(__dirname, "public", "index.html"));
 const IMG = { a: fs.readFileSync(path.join(__dirname, "assets", "a.jpg")), b: fs.readFileSync(path.join(__dirname, "assets", "b.jpg")), t: fs.readFileSync(path.join(__dirname, "assets", "title.jpg")) };
+const AWARD = fs.readFileSync(path.join(__dirname, "assets", "award.mp3"));
 
 function ranking() {
   return [...P.values()].filter(p => p.round === S.round)
@@ -100,6 +101,7 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { ...SEC, "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
     return res.end(qrSvg(`${proto}://${host}/`));
   }
+  if (p === "/audio/award.mp3") { res.writeHead(200, { ...SEC, "Content-Type": "audio/mpeg", "Content-Length": AWARD.length, "Cache-Control": "public, max-age=86400" }); return res.end(AWARD); }
   if (p === "/img/a.jpg" || p === "/img/b.jpg" || p === "/img/title.jpg") {
     const k = p === "/img/a.jpg" ? "a" : p === "/img/b.jpg" ? "b" : "t";
     if (k === "b" && !["title", "find", "ended", "result"].includes(S.phase)) { res.writeHead(403); return res.end(); }
