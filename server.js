@@ -29,13 +29,17 @@ const page = fs.readFileSync(path.join(__dirname, "public", "index.html"));
 const IMG = { a1: fs.readFileSync(path.join(__dirname, "assets", "a1.jpg")), b1: fs.readFileSync(path.join(__dirname, "assets", "b1.jpg")), a2: fs.readFileSync(path.join(__dirname, "assets", "a2.jpg")), b2: fs.readFileSync(path.join(__dirname, "assets", "b2.jpg")), t: fs.readFileSync(path.join(__dirname, "assets", "title.jpg")) };
 const AWARD = fs.readFileSync(path.join(__dirname, "assets", "award.mp3"));
 
-function ranking() {
-  return [...P.values()].filter(p => p.round === S.round)
-    .sort((a, b) => b.score - a.score || a.last - b.last);
+const tot = q => (q.scores[1] || 0) + (q.scores[2] || 0);
+function ranking() { return [...P.values()].filter(p => p.round === S.round).sort((a, b) => tot(b) - tot(a) || a.last - b.last); }
+const rankOf = (q, l) => 1 + l.filter(x => tot(x) > tot(q)).length;
+function groups() { // 同分並列：名次 1,1,3 的算法，只取前三名次
+  const l = ranking().filter(p => tot(p) > 0), out = [];
+  l.forEach(p => { const r = rankOf(p, l); if (r > 3) return; let g = out.find(x => x.rank === r); if (!g) { g = { rank: r, score: tot(p), names: [] }; out.push(g); } g.names.push(p.name); });
+  return out.sort((a, b) => a.rank - b.rank);
 }
 function setPhase(ph) {
   S.phase = ph; S.startedAt = Date.now();
-  if (ph === "result") S.top = ranking().filter(p => p.score > 0).slice(0, 3).map(p => ({ name: p.name, score: p.score }));
+  if (ph === "result") S.top = groups();
 }
 setInterval(() => {
   const d = DUR[S.phase];
@@ -59,9 +63,9 @@ http.createServer(async (req, res) => {
     if (me) me.seen = now;
     const out = { now, phase: S.phase, round: S.round, level: S.level, startedAt: S.startedAt, pinRequired: true,
       players: [...P.values()].filter(x => now - x.seen < 300000).map(x => x.name),
-      me: me ? { name: me.name, score: me.score, found: me.found, circles: me.found.map(circ), rank: S.phase === "result" ? ranking().indexOf(me) + 1 : null } : null };
+      me: me ? { name: me.name, score: me.score, total: tot(me), found: me.found, circles: me.found.map(circ), rank: S.phase === "result" ? rankOf(me, ranking()) : null } : null };
     if (S.phase === "result") { out.top = S.top; out.answers = DIFFS(); }
-    if (u.searchParams.get("host")) out.ranking = ranking().map(x => ({ name: x.name, score: x.score }));
+    if (u.searchParams.get("host")) { const rl = ranking(); out.ranking = rl.map(x => ({ name: x.name, score: tot(x), lv: x.score, rank: rankOf(x, rl) })); }
     return send(res, 200, out);
   }
   if (p === "/api/join" && req.method === "POST") {
@@ -69,7 +73,7 @@ http.createServer(async (req, res) => {
     if (!name || !id) return send(res, 400, { ok: false });
     let q = P.get(id);
     if (!q && P.size >= 300) return send(res, 429, { ok: false });
-    if (!q) { q = { id, name, round: S.round, score: 0, found: [], last: 1e12, lockUntil: 0, seen: Date.now() }; P.set(id, q); }
+    if (!q) { q = { id, name, round: S.round, score: 0, scores: {}, found: [], last: 1e12, lockUntil: 0, seen: Date.now() }; P.set(id, q); }
     q.name = name; q.seen = Date.now();
     return send(res, 200, { ok: true });
   }
@@ -80,7 +84,7 @@ http.createServer(async (req, res) => {
     if (Date.now() < q.lockUntil) return send(res, 200, { ok: false, reason: "lock" });
     const i = DIFFS().findIndex((d, j) => !q.found.includes(j) && Math.hypot(d.x - x, d.y - y) <= d.r);
     if (i < 0) { q.lockUntil = Date.now() + 2000; return send(res, 200, { ok: true, hit: false }); }
-    q.found.push(i); q.score = q.found.length; q.last = Date.now() - S.startedAt;
+    q.found.push(i); q.score = q.found.length; q.scores[S.level] = q.score; q.last = Date.now() - S.startedAt;
     return send(res, 200, { ok: true, hit: true, score: q.score });
   }
   if (p.startsWith("/api/host/") && req.method === "POST") {
@@ -90,10 +94,10 @@ http.createServer(async (req, res) => {
     const a = p.slice(10);
     if (a === "start" && !DUR[S.phase]) {
       S.level = hb.level === 2 ? 2 : 1;
-      S.round++; for (const q of P.values()) { q.round = S.round; q.score = 0; q.found = []; q.last = 1e12; q.lockUntil = 0; }
+      S.round++; for (const q of P.values()) { q.round = S.round; if (S.level === 1) q.scores = {}; q.scores[S.level] = 0; q.score = 0; q.found = []; q.last = 1e12; q.lockUntil = 0; }
       S.top = []; setPhase("memorize");
     } else if (a === "skip" && DUR[S.phase]) setPhase(NEXT[S.phase]);
-    else if (a === "award" && S.phase === "ended") setPhase("result");
+    else if (a === "award" && S.phase === "ended" && S.level === 2) setPhase("result");
     else if (a === "reset") { S.top = []; setPhase("idle"); }
     return send(res, 200, { ok: true });
   }
