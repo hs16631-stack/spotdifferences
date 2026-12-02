@@ -12,12 +12,12 @@
    COLOUR near-black violet ground, silver ink, violet glow, blood red only for the last 5 seconds
    TYPE Noto Serif TC 900 in brushed silver for titles + Cinzel for English + Noto Sans TC text
    LAYOUT screen: art full-bleed with QR and player list docked low; phone: art banner, then card */
-:root{color-scheme:dark;--bg:#0c0612;--surf:rgba(26,14,40,.86);--line:#3d2b56;--ink:#f3f0f7;--mute:#bcb2cc;--vio:#a855f7;--vio2:#6d28d9;--lav:#e9d5ff;--glow:rgba(168,85,247,.45);--blood:#e11d48;--silver:linear-gradient(180deg,#fff 0%,#ecebf1 30%,#9a95a6 50%,#f6f5f9 66%,#b7b2c2 100%)}
+:root{color-scheme:dark;--bg:#0c0612;--surf:rgba(26,14,40,.86);--line:#3d2b56;--ink:#f3f0f7;--mute:#bcb2cc;--vio:#a855f7;--vio2:#6d28d9;--lav:#e9d5ff;--glow:rgba(168,85,247,.45);--bgart:none;--blood:#e11d48;--silver:linear-gradient(180deg,#fff 0%,#ecebf1 30%,#9a95a6 50%,#f6f5f9 66%,#b7b2c2 100%)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:radial-gradient(ellipse 80% 55% at 50% -12%,rgba(109,40,217,.38),transparent 70%),radial-gradient(ellipse 50% 40% at 100% 100%,rgba(225,29,72,.10),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;min-height:100vh;overflow-x:clip}
+body{background:linear-gradient(rgba(12,6,18,.72),rgba(12,6,18,.9)),var(--bgart) center/cover no-repeat,var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;min-height:100vh;overflow-x:clip}
 .metal{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-weight:900;background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.7)) drop-shadow(0 0 16px var(--glow));letter-spacing:.04em;line-height:1.1}
 .en{font-family:"Cinzel",Georgia,serif;font-weight:600;letter-spacing:.22em;color:#d9d2e6;font-size:14px}
 main{max-width:1100px;margin:0 auto;padding-block:16px 28px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
@@ -124,7 +124,7 @@ const LINK=location.origin+"/",IMG_T="/img/title.jpg";
 function marchData(){return fetch("/audio/award.mp3").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})}
 const HOST_HINT="大螢幕：網址後面加 /screen。計時與換階段由伺服器控制，主持人頁和大螢幕的倒數來自同一個時鐘。";
 let uid=lsG("spot-id");if(!uid){uid=Math.random().toString(36).slice(2)+Date.now().toString(36);lsS("spot-id",uid)}
-let ST={phase:"idle",round:0,startedAt:0,players:[]},off=null,offRtt=1e9,pin="",joining=false,lastPoll=0,inflight=false,pre="";
+let ST={phase:"idle",round:0,startedAt:0,level:1,players:[]},off=null,offRtt=1e9,pin="",joining=false,lastPoll=0,inflight=false,pre="";
 async function api(p,b){try{const r=await fetch(p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json","x-pin":pin},body:b?JSON.stringify(b):undefined,cache:"no-store"});if(r.status===401)return{auth:true};if(r.status===429)return{ok:false,busy:true};return await r.json()}catch(e){return null}}
 async function poll(){
  if(inflight)return;inflight=true;lastPoll=Date.now();const t1=Date.now();
@@ -136,7 +136,7 @@ async function poll(){
   if(ST.phase==="title"&&pre!==imgB()){pre=imgB();new Image().src=pre}}
  onChange();
 }
-const imgA=()=>"/img/a.jpg",imgB=()=>"/img/b.jpg?r="+ST.round,phase=()=>ST.phase,round=()=>ST.round,pkey=()=>ST.phase+":"+ST.round+":"+ST.startedAt;
+const lv=()=>ST.level===2?2:1,imgA=()=>"/img/a"+lv()+".jpg",imgB=()=>"/img/b"+lv()+".jpg?r="+ST.round,phase=()=>ST.phase,round=()=>ST.round,pkey=()=>ST.phase+":"+ST.round+":"+ST.startedAt;
 function qrInto(el){el.innerHTML=`<img src="/qr.svg" alt="加入遊戲的 QR code">`}
 function remainMs(){const d=DUR[ST.phase];return d?Math.max(0,d*1000-(Date.now()+(off||0)-ST.startedAt)):0}
 const players=()=>ST.players||[],ranking=()=>ST.ranking||[],top3=()=>ST.top||[],answers=()=>ST.answers||[];
@@ -144,9 +144,9 @@ const meInfo=()=>ST.me?{name:ST.me.name,score:ST.me.score}:null,myCircles=()=>ST
 const missed=()=>answers().filter((_,i)=>!(ST.me&&ST.me.found.includes(i)));
 async function join(n){await api("/api/join",{id:uid,name:n});poll()}
 async function tapAt(x,y){const r=await api("/api/tap",{id:uid,x,y});if(!r)return null;if(r.reason==="lock")return{lock:true};if(!r.ok){poll();return null}if(r.hit)poll();return{hit:!!r.hit}}
-async function hostAct(a){
- const r=await api("/api/host/"+a,{});
- if(r&&r.auth){const row=$q("pinrow");row.hidden=false;hostMsg(pin?"密碼錯誤，請重新輸入。":"請輸入主持人密碼。");$q("pin").focus();$q("pinok").onclick=()=>{pin=$q("pin").value;row.hidden=true;hostAct(a)};return}
+async function hostAct(a,lvl){
+ const r=await api("/api/host/"+a,{level:lvl||1});
+ if(r&&r.auth){const row=$q("pinrow");row.hidden=false;hostMsg(pin?"密碼錯誤，請重新輸入。":"請輸入主持人密碼。");$q("pin").focus();$q("pinok").onclick=()=>{pin=$q("pin").value;row.hidden=true;hostAct(a,lvl)};return}
  hostMsg(r&&r.busy?"密碼錯誤次數太多或操作太頻繁，請稍後再試。":r?"":"連不上伺服器，請確認網路。");poll();
 }
 function dataTick(){if(DUR[ST.phase]&&remainMs()<=0&&Date.now()-lastPoll>250)poll()}
@@ -226,10 +226,10 @@ function renderScreen(){
  const ph=phase();ph==="idle"?startAmb():stopAmb();
  if(ph==="idle")return renderLobby();
  if(ph==="result")return renderAward();
- if(ph==="ended"){app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">時間到！</div><div class="en">TIME'S UP</div></div><p class="pill pulse">等待主持人頒獎…</p></div>${stageHtml(imgB())}</div>`;return}
+ if(ph==="ended"){app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">時間到！</div><div class="en">LEVEL ${lv()} · TIME'S UP</div></div><p class="pill pulse">等待主持人頒獎…</p></div>${stageHtml(imgB())}</div>`;return}
  if(ph==="title"){app.innerHTML=`<div class="tfull" role="img" aria-label="老師的計謀"></div>`;return}
  const m=ph==="memorize";
- app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">${m?"記住這張圖":"找出 10 處不同"}</div><div class="en">${m?"MEMORIZE":"SPOT THE DIFFERENCE"}</div></div>${timerHtml()}</div>${stageHtml(m?imgA():imgB())}</div>`;
+ app.innerHTML=`<div class="screen"><div class="shead"><div><div class="metal sh">${m?"第 "+lv()+" 關・記住這張圖":"第 "+lv()+" 關・找出 10 處不同"}</div><div class="en">LEVEL ${lv()} · ${m?"MEMORIZE":"SPOT THE DIFFERENCE"}</div></div>${timerHtml()}</div>${stageHtml(m?imgA():imgB())}</div>`;
 }
 function enterScreen(){const o=document.createElement("button");o.className="gate";o.setAttribute("aria-label","點一下畫面進入並開啟音效");o.innerHTML=`<span class="gtip">點一下畫面進入・開啟音效</span>`;
  o.onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){ac=null}
@@ -240,17 +240,17 @@ function enterScreen(){const o=document.createElement("button");o.className="gat
 let hk="";
 function renderHost(){
  app.innerHTML=`<main><header class="hhead"><div><div class="metal hh">老師的計謀</div><div class="en">HOST CONSOLE</div></div><p id="hs"></p></header>
- <div class="card"><div class="row"><button id="go">開始遊戲</button><button class="s" id="sk">跳到下一階段</button><button id="aw" disabled>頒獎</button><button class="s" id="rs">回到等待畫面</button></div>
+ <div class="card"><div class="row"><button id="go">開始第 1 關</button><button id="go2">開始第 2 關</button><button class="s" id="sk">跳到下一階段</button><button id="aw" disabled>頒獎</button><button class="s" id="rs">回到等待畫面</button></div>
  <div class="row" id="pinrow" hidden style="margin-top:10px"><input id="pin" type="password" placeholder="主持人密碼" autocomplete="off"><button class="s" id="pinok">確認</button></div>
  <p class="msg" id="msg"></p><div id="tw"></div><p class="hint">${HOST_HINT}</p></div>
  <div class="card"><h2>即時排名</h2><div id="rk"></div></div></main>`;
- $q("go").onclick=()=>hostAct("start");$q("aw").onclick=()=>hostAct("award");$q("sk").onclick=()=>hostAct("skip");
+ $q("go").onclick=()=>hostAct("start",1);$q("go2").onclick=()=>hostAct("start",2);$q("aw").onclick=()=>hostAct("award");$q("sk").onclick=()=>hostAct("skip");
  let armed=0;const rs=$q("rs");rs.onclick=()=>{if(Date.now()-armed<3000){armed=0;rs.textContent="回到等待畫面";hostAct("reset")}else{armed=Date.now();rs.textContent="再按一次確認";setTimeout(()=>{if(rs.isConnected)rs.textContent="回到等待畫面"},3000)}};
 }
 function hostUpdate(){
  const ph=phase(),t=!!DUR[ph],k=pkey();
- $q("hs").textContent=`${TXT[ph]}　｜　第 ${round()} 回合　｜　玩家 ${players().length} 人`;
- $q("go").disabled=t;$q("sk").disabled=!t;$q("aw").disabled=ph!=="ended";$q("aw").classList.toggle("pulse",ph==="ended");$q("go").textContent=round()?"再玩一回合":"開始遊戲";
+ $q("hs").textContent=`${TXT[ph]}　｜　${round()?"第 "+lv()+" 關":"尚未開始"}　｜　玩家 ${players().length} 人`;
+ $q("go").disabled=t;$q("go2").disabled=t;$q("sk").disabled=!t;$q("aw").disabled=ph!=="ended";$q("aw").classList.toggle("pulse",ph==="ended");
  if(k!==hk){hk=k;$q("tw").innerHTML=timerHtml()}
  const r=ranking();$q("rk").innerHTML=r.length?`<ol class="rank">${r.map((p,i)=>`<li><span>${i+1}. ${esc(p.name)}</span><span>${+p.score} 分</span></li>`).join("")}</ol>`:"<p>目前沒有玩家</p>";
 }
@@ -261,9 +261,9 @@ function renderPlayer(){
  const m=renaming?null:meInfo(),ph=phase(),hero=`<img class="hero" src="${IMG_T}" alt="老師的計謀">`;let b="";
  if(!m)b=`${hero}<div class="card"><h2>輸入名字加入遊戲</h2><form class="row" id="jf" style="margin-top:10px"><input id="nm" maxlength="12" placeholder="你的名字" autocomplete="off" value="${esc(lsG("spot-name"))}"><button>加入</button></form></div>`;
  else if(ph==="idle")b=`${hero}<div class="card"><div class="row sp"><h2>${esc(m.name)}，你好</h2><button class="s" id="rn">換名字</button></div><p>已加入，等待主持人開始。</p></div>`;
- else if(ph==="memorize")b=`<div class="card"><h2>請看前方大螢幕</h2><p>30 秒後圖片會消失，記住所有細節。</p>${timerHtml()}</div>`;
+ else if(ph==="memorize")b=`<div class="card"><h2>第 ${lv()} 關・請看前方大螢幕</h2><p>30 秒後圖片會消失，記住所有細節。</p>${timerHtml()}</div>`;
  else if(ph==="title")b=`${hero}<div class="card"><h1 class="metal">準備</h1><p>找碴圖馬上出現。</p></div>`;
- else if(ph==="find")b=`<div class="card"><div class="row sp"><h2>點出不同處</h2><span class="pill">${m.score} / 10</span></div>${timerHtml()}<p>點錯會暫停 2 秒，請看清楚再點。圖太小可以把手機橫放，或用兩指放大。</p></div>${stageHtml(imgB(),circles(myCircles()),"st")}`;
+ else if(ph==="find")b=`<div class="card"><div class="row sp"><h2>第 ${lv()} 關・點出不同處</h2><span class="pill">${m.score} / 10</span></div>${timerHtml()}<p>點錯會暫停 2 秒，請看清楚再點。圖太小可以把手機橫放，或用兩指放大。</p></div>${stageHtml(imgB(),circles(myCircles()),"st")}`;
  else if(ph==="ended")b=`<div class="card"><h2>時間到！你找到 ${m.score} / 10 處</h2><p>請看前方大螢幕，等待主持人頒獎。</p></div>${stageHtml(imgB(),circles(myCircles()),"")}`;
  else{const rk=myRank();b=`<div class="card"><h2>你的成績：${m.score} 分${rk?`（第 ${rk} 名）`:""}</h2>${top3Html()}</div>${stageHtml(imgB(),circles(myCircles())+circles(missed(),1))}<p>紅圈是你找到的，黃色虛線是沒找到的。</p>`}
  app.innerHTML=`<main>${b}</main>`;
@@ -293,7 +293,7 @@ function uiTick(){
  const w=tm.closest(".timer");if(w)w.classList.toggle("hot",r<=5&&phase()!=="title");
  if(view==="screen"&&ac&&phase()!=="title"&&r<=5&&r>0&&r!==lastBeep){lastBeep=r;tickSnd(r)}
 }
-document.documentElement.style.setProperty("--title",`url("${IMG_T}")`);
+document.documentElement.style.setProperty("--title",`url("${IMG_T}")`);document.documentElement.style.setProperty("--bgart",`url("${IMG_T}")`);
 window.addEventListener("hashchange",()=>location.reload());
 if(view==="screen")enterScreen();
 dataInit();setInterval(uiTick,200);

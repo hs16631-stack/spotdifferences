@@ -21,11 +21,12 @@ setInterval(() => { hits.clear(); }, 60e3); setInterval(() => { fails.clear(); }
 const SPEED = parseFloat(process.env.SPEED || "1"); // 測試用：數字越小，計時越快
 const DUR = { memorize: 30, title: 2, find: 60 };
 const NEXT = { memorize: "title", title: "find", find: "ended" };
-const DIFFS = [{x:985,y:42,r:44},{x:222,y:365,r:72},{x:1375,y:38,r:44},{x:1485,y:445,r:66},{x:1195,y:490,r:44},{x:140,y:604,r:38},{x:803,y:790,r:38},{x:1525,y:840,r:40},{x:421,y:370,r:32},{x:1134,y:80,r:44}];
-const S = { phase: "idle", round: 0, startedAt: Date.now(), top: [] };
+const DL = { 1: [{x:985,y:42,r:44},{x:222,y:365,r:72},{x:1375,y:38,r:44},{x:1485,y:445,r:66},{x:1195,y:490,r:44},{x:140,y:604,r:38},{x:803,y:790,r:38},{x:1525,y:840,r:40},{x:421,y:370,r:32},{x:1134,y:80,r:44}], 2: [{x:770,y:765,r:80},{x:950,y:260,r:58},{x:1533,y:250,r:24},{x:125,y:131,r:34},{x:1432,y:318,r:58},{x:1148,y:465,r:92},{x:1228,y:630,r:30},{x:256,y:425,r:40},{x:658,y:122,r:36},{x:1360,y:93,r:26}] };
+const DIFFS = () => DL[S.level] || DL[1];
+const S = { phase: "idle", round: 0, startedAt: Date.now(), top: [], level: 1 };
 const P = new Map();
 const page = fs.readFileSync(path.join(__dirname, "public", "index.html"));
-const IMG = { a: fs.readFileSync(path.join(__dirname, "assets", "a.jpg")), b: fs.readFileSync(path.join(__dirname, "assets", "b.jpg")), t: fs.readFileSync(path.join(__dirname, "assets", "title.jpg")) };
+const IMG = { a1: fs.readFileSync(path.join(__dirname, "assets", "a1.jpg")), b1: fs.readFileSync(path.join(__dirname, "assets", "b1.jpg")), a2: fs.readFileSync(path.join(__dirname, "assets", "a2.jpg")), b2: fs.readFileSync(path.join(__dirname, "assets", "b2.jpg")), t: fs.readFileSync(path.join(__dirname, "assets", "title.jpg")) };
 const AWARD = fs.readFileSync(path.join(__dirname, "assets", "award.mp3"));
 
 function ranking() {
@@ -46,7 +47,7 @@ setInterval(() => { // 閒置 6 小時未出現的玩家自動清除
 
 const send = (res, code, body) => { res.writeHead(code, { ...SEC, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(body)); };
 const readBody = req => new Promise(r => { let d = ""; req.on("data", c => { d += c; if (d.length > 1e4) req.destroy(); }); req.on("end", () => { try { r(JSON.parse(d || "{}")); } catch (e) { r({}); } }); });
-const circ = i => ({ x: DIFFS[i].x, y: DIFFS[i].y, r: DIFFS[i].r });
+const circ = i => ({ x: DIFFS()[i].x, y: DIFFS()[i].y, r: DIFFS()[i].r });
 
 http.createServer(async (req, res) => {
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress).split(",")[0].trim();
@@ -56,10 +57,10 @@ http.createServer(async (req, res) => {
   if (p === "/api/state") {
     const me = P.get(u.searchParams.get("id")), now = Date.now();
     if (me) me.seen = now;
-    const out = { now, phase: S.phase, round: S.round, startedAt: S.startedAt, pinRequired: true,
+    const out = { now, phase: S.phase, round: S.round, level: S.level, startedAt: S.startedAt, pinRequired: true,
       players: [...P.values()].filter(x => now - x.seen < 300000).map(x => x.name),
       me: me ? { name: me.name, score: me.score, found: me.found, circles: me.found.map(circ), rank: S.phase === "result" ? ranking().indexOf(me) + 1 : null } : null };
-    if (S.phase === "result") { out.top = S.top; out.answers = DIFFS; }
+    if (S.phase === "result") { out.top = S.top; out.answers = DIFFS(); }
     if (u.searchParams.get("host")) out.ranking = ranking().map(x => ({ name: x.name, score: x.score }));
     return send(res, 200, out);
   }
@@ -77,16 +78,18 @@ http.createServer(async (req, res) => {
     if (S.phase !== "find") return send(res, 200, { ok: false, reason: "phase" });
     if (!q || !isFinite(x) || !isFinite(y)) return send(res, 200, { ok: false, reason: "nojoin" });
     if (Date.now() < q.lockUntil) return send(res, 200, { ok: false, reason: "lock" });
-    const i = DIFFS.findIndex((d, j) => !q.found.includes(j) && Math.hypot(d.x - x, d.y - y) <= d.r);
+    const i = DIFFS().findIndex((d, j) => !q.found.includes(j) && Math.hypot(d.x - x, d.y - y) <= d.r);
     if (i < 0) { q.lockUntil = Date.now() + 2000; return send(res, 200, { ok: true, hit: false }); }
     q.found.push(i); q.score = q.found.length; q.last = Date.now() - S.startedAt;
     return send(res, 200, { ok: true, hit: true, score: q.score });
   }
   if (p.startsWith("/api/host/") && req.method === "POST") {
+    const hb = await readBody(req);
     if ((fails.get(ip) || 0) >= 10) return send(res, 429, { ok: false });
     if (!crypto.timingSafeEqual(H(req.headers["x-pin"] || ""), H(PIN))) { fails.set(ip, (fails.get(ip) || 0) + 1); return send(res, 401, { auth: true }); }
     const a = p.slice(10);
     if (a === "start" && !DUR[S.phase]) {
+      S.level = hb.level === 2 ? 2 : 1;
       S.round++; for (const q of P.values()) { q.round = S.round; q.score = 0; q.found = []; q.last = 1e12; q.lockUntil = 0; }
       S.top = []; setPhase("memorize");
     } else if (a === "skip" && DUR[S.phase]) setPhase(NEXT[S.phase]);
@@ -102,9 +105,10 @@ http.createServer(async (req, res) => {
     return res.end(qrSvg(`${proto}://${host}/`));
   }
   if (p === "/audio/award.mp3") { res.writeHead(200, { ...SEC, "Content-Type": "audio/mpeg", "Content-Length": AWARD.length, "Cache-Control": "public, max-age=86400" }); return res.end(AWARD); }
-  if (p === "/img/a.jpg" || p === "/img/b.jpg" || p === "/img/title.jpg") {
-    const k = p === "/img/a.jpg" ? "a" : p === "/img/b.jpg" ? "b" : "t";
-    if (k === "b" && !["title", "find", "ended", "result"].includes(S.phase)) { res.writeHead(403); return res.end(); }
+  const im = /^\/img\/([ab])([12])\.jpg$/.exec(p);
+  if (im || p === "/img/title.jpg") {
+    const k = p === "/img/title.jpg" ? "t" : im[1] + im[2];
+    if (im && im[1] === "b" && (!["title", "find", "ended", "result"].includes(S.phase) || +im[2] !== S.level)) { res.writeHead(403); return res.end(); }
     res.writeHead(200, { ...SEC, "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" }); return res.end(IMG[k]);
   }
   if (p === "/" || p === "/screen" || p === "/host") { res.writeHead(200, { ...SEC, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" }); return res.end(page); }
